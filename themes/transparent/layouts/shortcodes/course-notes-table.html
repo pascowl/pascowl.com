@@ -1,0 +1,35 @@
+{{- $current := .Page -}}
+{{- $course := $current.Params.course | default $current.Parent.Title -}}
+{{- $notes := slice -}}
+{{- range site.RegularPages -}}
+  {{- if and (eq .File.Dir $current.File.Dir) (eq .Params.course $course) (ne .RelPermalink $current.RelPermalink) -}}
+    {{- $notes = $notes | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- if $notes -}}
+<div class="note-table-scroll" role="region" aria-label="Course note metadata" tabindex="0">
+  <table class="note-metadata-table">
+    <caption>Notes filed under {{ $course }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Note</th>
+        <th scope="col">Date</th>
+        <th scope="col">Type</th>
+        <th scope="col">Tags</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{- range sort $notes "Title" "asc" }}
+        <tr>
+          <th scope="row"><a href="{{ .RelPermalink }}">{{ .Title }}</a></th>
+          <td>{{ with .Params.date }}{{ .Format "2 Jan 2006" }}{{ else }}—{{ end }}</td>
+          <td>{{ .Params.note_type | default "Study note" }}</td>
+          <td>{{ with .Params.tags }}{{ delimit . ", " }}{{ else }}—{{ end }}</td>
+        </tr>
+      {{- end }}
+    </tbody>
+  </table>
+</div>
+{{- else -}}
+<p class="note-table-empty">No notes have been added to this course yet.</p>
+{{- end -}}

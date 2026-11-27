@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{ site.Language.Locale }}" data-theme="amber" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
+  {{ partial "head.html" . }}
+  <body class="{{ if .IsHome }}home-page{{ end }}"{{ if and .File (not .IsHome) }} data-source-path="content/{{ replace .File.Path "\\" "/" }}"{{ end }}>
+    <div class="page-shell">
+      {{ if not .IsHome }}{{ partial "header.html" . }}{{ end }}
+      <main id="main-content">
+        {{ block "main" . }}{{ end }}
+      </main>
+      {{ if not .IsHome }}{{ partial "footer.html" . }}{{ end }}
+    </div>
+    {{ if and .IsHome site.Params.editorApiBase }}{{ partial "auth-control.html" . }}{{ end }}
+    {{ if and .File (not .IsHome) }}{{ partial "editor.html" . }}{{ end }}
+    <p class="mode-status" id="mode-status" role="status" aria-live="polite"></p>
+    <div class="crt-sweep" aria-hidden="true"></div>
+    {{ if and .File (not .IsHome) }}
+      {{ with resources.Get "js/editor.bundle.js" | minify | fingerprint }}
+        <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+      {{ end }}
+    {{ end }}
+    {{ with resources.Get "js/site.js" | minify | fingerprint }}
+      <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+    {{ end }}
+  </body>
+</html>

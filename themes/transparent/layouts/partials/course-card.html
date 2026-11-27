@@ -1,0 +1,11 @@
+{{ $target := .RelPermalink }}
+{{ with .Params.mainNote }}
+  {{ $mainNotes := where $.RegularPages "File.BaseFileName" . }}
+  {{ with index $mainNotes 0 }}{{ $target = .RelPermalink }}{{ end }}
+{{ end }}
+<a class="course-card glass-panel" href="{{ $target }}">
+  <span class="card-index" aria-hidden="true">↗</span>
+  <h3>{{ .Title }}</h3>
+  {{ with .Params.lecturer }}<p>{{ . }}</p>{{ end }}
+  <span class="card-meta">{{ len .RegularPages }} {{ if eq (len .RegularPages) 1 }}note{{ else }}notes{{ end }} <span aria-hidden="true">↗</span></span>
+</a>

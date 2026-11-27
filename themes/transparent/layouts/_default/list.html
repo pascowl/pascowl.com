@@ -1,0 +1,58 @@
+{{ define "main" }}
+  <section class="page-intro">
+    <p class="eyebrow">{{ if eq .Section "courses" }}Study desk{{ else }}Word shelf{{ end }}</p>
+    <h1>{{ .Title }}</h1>
+    {{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}
+  </section>
+
+  {{ if eq .Section "courses" }}
+    {{ if or .Params.lecturer .Params.course_code .Params.semester }}
+      <dl class="note-meta course-details">
+        {{ with .Params.lecturer }}<div><dt>Lecturer</dt><dd>{{ . }}</dd></div>{{ end }}
+        {{ with .Params.course_code }}<div><dt>Course code</dt><dd>{{ . }}</dd></div>{{ end }}
+        {{ with .Params.semester }}<div><dt>Semester</dt><dd>{{ . }}</dd></div>{{ end }}
+      </dl>
+    {{ end }}
+    {{ if .Sections }}
+      <div class="course-grid course-grid-wide">
+        {{ range .Sections }}
+          {{ partial "course-card.html" . }}
+        {{ end }}
+      </div>
+    {{ else if .RegularPages }}
+      <div class="note-list">
+        {{ range .RegularPages.ByDate.Reverse }}
+          {{ partial "note-row.html" . }}
+        {{ end }}
+      </div>
+    {{ else }}
+      <div class="empty-state">
+        <span class="prompt-mark" aria-hidden="true">›</span>
+        <div>
+          <h2>No notes here yet.</h2>
+          <p>Create a course folder in <code>content/courses</code>, then add Markdown notes inside.</p>
+        </div>
+      </div>
+    {{ end }}
+  {{ else if eq .Section "dictionary" }}
+    {{ if .RegularPages }}
+      <div class="dictionary-grid">
+        {{ range .RegularPages.ByTitle }}
+          <a class="dictionary-card glass-panel" href="{{ .RelPermalink }}">
+            <span class="eyebrow">{{ .Params.kind | default "entry" }}</span>
+            <h2>{{ .Title }}</h2>
+            {{ with .Params.source }}<span class="card-meta">Source: {{ . }}</span>{{ end }}
+          </a>
+        {{ end }}
+      </div>
+    {{ else }}
+      <div class="empty-state">
+        <span class="prompt-mark" aria-hidden="true">›</span>
+        <div>
+          <h2>Your word shelf is waiting.</h2>
+          <p>Use <code>[[a word or phrase]]</code> in any note to create its dictionary entry.</p>
+        </div>
+      </div>
+    {{ end }}
+  {{ end }}
+{{ end }}

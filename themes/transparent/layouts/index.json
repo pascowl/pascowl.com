@@ -1,0 +1,13 @@
+[
+  {{- $pages := where site.RegularPages "Draft" false -}}
+  {{- range $index, $page := $pages -}}
+    {{- if $index }},{{ end -}}
+    {{- $searchable := printf "%s %s %s %s %s %s %s" $page.Title $page.Plain ($page.Parent.Title | default "") ($page.Params.course | default "") ($page.Params.lecturer | default "") (delimit ($page.Params.tags | default (slice)) " ") ($page.Params.source | default "") -}}
+    {
+      "title": {{ $page.Title | jsonify }},
+      "url": {{ $page.RelPermalink | jsonify }},
+      "section": {{ $page.Section | jsonify }},
+      "searchable": {{ $searchable | plainify | jsonify }}
+    }
+  {{- end -}}
+]

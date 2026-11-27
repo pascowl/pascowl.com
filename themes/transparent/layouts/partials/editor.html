@@ -1,0 +1,66 @@
+<section class="editor-overlay" id="editor-overlay" role="dialog" aria-modal="true" aria-labelledby="editor-title" hidden>
+  <div class="editor-panel">
+    <header class="editor-header">
+      <div class="editor-header-meta">
+        <p class="eyebrow">Markdown editor</p>
+      </div>
+      <h2 id="editor-title">Edit this page</h2>
+      <div class="editor-header-actions">
+        <span class="sync-status" id="editor-sync-status" data-state="published">Published · GitHub</span>
+        <button class="editor-view-toggle" id="editor-view-toggle" type="button" aria-label="Switch to reading view">Reading view</button>
+        <button class="editor-mode" id="editor-mode" data-mode="normal" type="button" aria-label="Switch Vim mode" title="Tap to switch between Normal and Insert mode">--NORMAL--</button>
+        <button class="editor-close" id="editor-close" type="button" aria-label="Close editor">×</button>
+      </div>
+    </header>
+    <div class="editor-workspace" id="editor-workspace" data-view="source">
+      <section class="editor-pane editor-source-pane" aria-label="Markdown source">
+        <div class="editor-pane-label">Source</div>
+        <div id="editor-codemirror" class="editor-input" role="textbox" aria-label="Markdown source"></div>
+      </section>
+      <section class="editor-pane editor-reading-pane" aria-label="Reading view" hidden>
+        <div class="editor-pane-label">Reading view</div>
+        <div class="editor-preview-scroll" tabindex="0">
+          <article id="editor-preview" class="note-content"></article>
+        </div>
+      </section>
+    </div>
+    <label class="sr-only" for="editor-input">Markdown source</label>
+    <textarea id="editor-input" hidden spellcheck="false" autocapitalize="off">{{ with .File }}{{ $sourcePath := printf "content/%s" (replace .Path "\\" "/") }}{{ readFile $sourcePath }}{{ end }}</textarea>
+    <p class="editor-privacy" id="editor-privacy">Drafts are stored in Cloudflare. Anyone with the private recovery link can read and edit that draft.</p>
+    <div class="editor-footer">
+      <p class="editor-status" id="editor-status" role="status" aria-live="polite">Changes are saved as a draft while you type.</p>
+      <div class="editor-actions">
+        <div class="desktop-git-actions" id="desktop-git-actions" hidden>
+          <span class="sync-status" id="desktop-git-status" data-state="published">Local Git · Clean</span>
+          <label class="sr-only" for="desktop-commit-message">Commit message</label>
+          <input id="desktop-commit-message" type="text" maxlength="160" placeholder="Commit message">
+          <button id="desktop-commit-button" type="button">Commit note</button>
+          <button id="desktop-push-button" type="button">Push</button>
+        </div>
+        <button class="readable-toggle" id="readable-line-length-toggle" type="button" role="switch" aria-checked="true" aria-label="Readable line length">
+          <span>Readable line length</span>
+          <span class="readable-switch-track" aria-hidden="true"><span></span></span>
+        </button>
+        <div class="draft-link-actions" id="draft-link-actions" hidden>
+          <label class="sr-only" for="draft-link-value">Private recovery link</label>
+          <input id="draft-link-value" type="url" readonly>
+          <button class="draft-link-button" id="draft-link-button" type="button">Copy recovery link</button>
+        </div>
+        <form class="editor-command" id="editor-command-form">
+          <label class="sr-only" for="editor-command-input">Editor command</label>
+          <input id="editor-command-input" type="text" placeholder=":wq" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit">Run</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="command-palette" id="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-palette-title" hidden>
+  <div class="command-palette-panel">
+    <h2 id="command-palette-title">Command palette</h2>
+    <label class="sr-only" for="command-palette-input">Filter commands</label>
+    <input id="command-palette-input" type="search" placeholder="Type a command…" autocomplete="off">
+    <div class="command-palette-list" id="command-palette-list" role="listbox" aria-label="Available commands"></div>
+    <p class="command-palette-hint">↑ ↓ to choose · Enter to run · Esc to close</p>
+  </div>
+</section>

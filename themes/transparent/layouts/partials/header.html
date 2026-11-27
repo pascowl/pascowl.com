@@ -1,0 +1,17 @@
+<header class="site-header">
+  <a class="wordmark" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Title }} home">pascowl<span>.</span></a>
+  <nav class="site-nav" aria-label="Main navigation">
+    {{ range site.Menus.main }}
+      <a href="{{ .URL | relURL }}"{{ if $.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>
+    {{ end }}
+  </nav>
+  <div class="header-tools">
+    <label class="search-wrap" for="site-search">
+      <span class="sr-only">Search notes</span>
+      <input id="site-search" type="search" placeholder="Search notes" autocomplete="off">
+    </label>
+    {{ partial "theme-controls.html" . }}
+    {{ with site.Params.editorApiBase }}{{ partial "auth-control.html" $ }}{{ end }}
+  </div>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></div>
+</header>

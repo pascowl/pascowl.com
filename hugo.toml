@@ -1,0 +1,26 @@
+baseURL = "https://pascowl.com/"
+locale = "en-GB"
+title = "Pascowl"
+theme = "transparent"
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term"]
+
+[outputs]
+  home = ["HTML", "JSON"]
+
+[params]
+  description = "Open notes for English language and literature."
+  editorApiBase = ""
+
+[menu]
+  [[menu.main]]
+    name = "Courses"
+    pageRef = "/courses"
+    weight = 10
+  [[menu.main]]
+    name = "Dictionary"
+    pageRef = "/dictionary"
+    weight = 20
+
+[markup.goldmark.renderer]
+  unsafe = false

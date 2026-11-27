@@ -1,0 +1,23 @@
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ .Description | default site.Params.description }}">
+  <meta name="theme-color" content="#f2f2f2">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  <script>
+    const savedTheme = localStorage.getItem("transparent-theme");
+    if (["amber", "ibm", "green"].includes(savedTheme)) {
+      document.documentElement.dataset.theme = savedTheme;
+    }
+    const savedMode = localStorage.getItem("transparent-mode");
+    const modePreference = ["dark", "light"].includes(savedMode) ? savedMode : "system";
+    document.documentElement.dataset.modePreference = modePreference;
+    document.documentElement.dataset.mode = modePreference === "system"
+      ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+      : modePreference;
+  </script>
+  <link rel="canonical" href="{{ .Permalink }}">
+  {{ with resources.Get "css/transparent.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+  {{ end }}
+</head>
