@@ -3,16 +3,14 @@ title: "A. R. W. E. I"
 course: "A. R. W. E. I"
 ---
 
-## Course overview
+a [[unknown]] [[word]].
 
-This page is an example of a metadata-driven course notebook. Each record below comes from a separate Markdown note; its title, date, note type, and tags are read from that note's front matter.
+**Hello** ows me too. is a NEW line here.
 
-These are sample study notes, not an official syllabus. Replace the example metadata and content with your course material.
+HELLO THIS IS a new line here.
 
-## Notes database
+[[Okay]]
 
-{{< course-notes-table >}}
+aha!
 
-## Keeping the table current
-
-Add a Markdown file in this course folder with `course: "A. R. W. E. I"` and the metadata fields used by the table. The table is generated from matching files when Hugo builds the site, so it updates without editing this page's rows by hand.
+OKAY, This one is added on 2026-11-28
