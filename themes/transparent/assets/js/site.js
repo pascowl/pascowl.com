@@ -1,30 +1,179 @@
 (() => {
   const root = document.documentElement;
+  function startRandomCrtEffects() {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reducedMotion.matches) return;
+
+    const randomBetween = (minimum, maximum) =>
+      Math.floor(Math.random() * (maximum - minimum + 1)) + minimum;
+
+    function schedulePulse(attribute, intervalRange, durationRange, prepare) {
+      window.setTimeout(() => {
+        if (document.visibilityState === "visible" && !reducedMotion.matches) {
+          prepare?.();
+          root.dataset[attribute] = "true";
+          window.setTimeout(() => {
+            delete root.dataset[attribute];
+            schedulePulse(attribute, intervalRange, durationRange, prepare);
+          }, randomBetween(...durationRange));
+        } else {
+          schedulePulse(attribute, intervalRange, durationRange, prepare);
+        }
+      }, randomBetween(...intervalRange));
+    }
+
+    const prepareGlitch = () => {
+      const shift = randomBetween(-3, 3);
+      const top = randomBetween(18, 58);
+      const bottom = randomBetween(0, 82 - top);
+      root.style.setProperty("--crt-glitch-x", `${shift}px`);
+      root.style.setProperty("--crt-glitch-shift", `${randomBetween(-2, 2)}px`);
+      root.style.setProperty("--crt-glitch-line-a-position", `${randomBetween(12, 86)}%`);
+      root.style.setProperty("--crt-glitch-line-b-position", `${randomBetween(12, 86)}%`);
+      root.style.setProperty("--crt-glitch-top", `${top}%`);
+      root.style.setProperty("--crt-glitch-bottom", `${bottom}%`);
+    };
+
+    schedulePulse("crtFlicker", [5000, 18000], [35, 85], () => {
+      root.style.setProperty("--crt-flicker-opacity", `${randomBetween(8, 18) / 100}`);
+    });
+    schedulePulse("crtGlitch", [12000, 38000], [40, 100], prepareGlitch);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        delete root.dataset.crtFlicker;
+        delete root.dataset.crtGlitch;
+      }
+    });
+    reducedMotion.addEventListener("change", (event) => {
+      if (event.matches) {
+        delete root.dataset.crtFlicker;
+        delete root.dataset.crtGlitch;
+      }
+    });
+  }
+
+  startRandomCrtEffects();
+  const dictionaryPages = new Set(JSON.parse(root.dataset.dictionaryPages || "[]")
+    .map((path) => new URL(path, document.baseURI).pathname));
+  const homeSearchMode = document.querySelector("#home-search-mode");
+  const homeIndexStatus = document.querySelector("#home-index-status");
+  const homeQueryStatus = document.querySelector("#home-query-status");
   const themeToggle = document.querySelector("#theme-toggle");
   const modeToggle = document.querySelector("#mode-toggle");
+  const homeVideoPlayer = document.querySelector("#home-video-player");
+  const homeMusicToggle = document.querySelector("#home-music-toggle");
   const search = document.querySelector("#site-search");
+  const searchLabel = document.querySelector(".search-wrap .sr-only");
   const results = document.querySelector("#search-results");
   const commandForm = document.querySelector("#command-form");
   const commandInput = document.querySelector("#command-input");
+  const commandInputLabel = document.querySelector('label[for="command-input"]');
   const commandOutput = document.querySelector("#command-output");
   const authControl = document.querySelector("#auth-control");
   const authLabel = authControl?.querySelector(".auth-label");
   const editorOverlay = document.querySelector("#editor-overlay");
   const editorInput = document.querySelector("#editor-input");
+  const newNoteCourseSelect = document.querySelector("#new-note-course");
+  const virtualEntry = (() => {
+    const url = new URL(window.location.href);
+    const dictionaryTitle = url.searchParams.get("newEntry")?.trim();
+    const courseTitle = url.searchParams.get("newNote")?.trim();
+    const dictionaryPath = new URL(root.dataset.dictionaryPath, document.baseURI).pathname.replace(/\/+$/u, "");
+    const currentPath = window.location.pathname.replace(/\/+$/u, "");
+    if (!editorInput) return null;
+    let title = "";
+    let slug = "";
+    let filePath = "";
+    let courseName = "";
+
+    if (dictionaryTitle && currentPath === dictionaryPath) {
+      title = dictionaryTitle;
+      slug = slugify(title);
+      filePath = `Content/dictionary/${slug}.md`;
+    } else if (courseTitle && newNoteCourseSelect) {
+      const option = [...newNoteCourseSelect.options].find((item) =>
+        item.dataset.url && new URL(item.dataset.url, document.baseURI).pathname.replace(/\/+$/u, "") === currentPath,
+      );
+      if (!option) return null;
+      title = courseTitle;
+      slug = slugify(title);
+      courseName = option.textContent.trim();
+      filePath = `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
+    } else {
+      return null;
+    }
+
+    const main = document.querySelector("#main-content");
+    if (!slug || title.length > 120 || !filePath.startsWith("Content/") || !main) return null;
+
+    const article = document.createElement("article");
+    article.className = "note-page";
+    const header = document.createElement("header");
+    header.className = "note-header";
+    const actions = document.createElement("div");
+    actions.className = "note-actions";
+    const editButton = document.createElement("button");
+    editButton.className = "note-edit-button";
+    editButton.id = "note-edit-button";
+    editButton.type = "button";
+    editButton.textContent = "Edit note";
+    actions.append(editButton);
+    const actionRow = document.createElement("div");
+    actionRow.className = "note-header-top";
+    actionRow.append(actions);
+    const heading = document.createElement("h1");
+    heading.textContent = title;
+    const pathLabel = document.createElement("p");
+    pathLabel.className = "note-file-path";
+    pathLabel.id = "note-file-path";
+    pathLabel.textContent = filePath;
+    header.append(actionRow, heading, pathLabel);
+    const content = document.createElement("div");
+    content.className = "note-content";
+    article.append(header, content);
+    main.replaceChildren(article);
+
+    editorInput.value = courseName
+      ? `---\ntitle: ${JSON.stringify(title)}\ncourse: ${JSON.stringify(courseName)}\n---\n`
+      : `---\ntitle: ${JSON.stringify(title)}\nkind: entry\n---\n`;
+    document.body.dataset.sourcePath = filePath;
+    document.title = `${title} · pascowl`;
+    return { title, slug, sourcePath: filePath, courseName };
+  })();
+  const notePage = document.querySelector(".note-page");
+  const noteContent = notePage?.querySelector(":scope > .note-content");
+  const dictionaryShelf = document.querySelector("#dictionary-shelf");
+  const dictionaryTableBody = document.querySelector("#dictionary-table-body");
+  const dictionaryEmptyState = document.querySelector("#dictionary-empty-state");
+  if (editorOverlay) {
+    const noteHeader = notePage?.querySelector(":scope > .note-header");
+    if (noteHeader) noteHeader.after(editorOverlay);
+    else document.querySelector("#main-content")?.append(editorOverlay);
+  }
   const editorHost = document.querySelector("#editor-codemirror");
-  const editorPreview = document.querySelector("#editor-preview");
   const editorTitle = document.querySelector("#editor-title");
-  const editorWorkspace = document.querySelector("#editor-workspace");
-  const editorViewToggle = document.querySelector("#editor-view-toggle");
   const editorMode = document.querySelector("#editor-mode");
   const readableToggle = document.querySelector("#readable-line-length-toggle");
+  const newNoteDialog = document.querySelector("#new-note-dialog");
+  const newNoteForm = document.querySelector("#new-note-form");
+  const newNoteName = document.querySelector("#new-note-name");
+  const newNoteStatus = document.querySelector("#new-note-status");
+  const newNoteCancel = document.querySelector("#new-note-cancel");
   const commandPalette = document.querySelector("#command-palette");
   const commandPaletteInput = document.querySelector("#command-palette-input");
   const commandPaletteList = document.querySelector("#command-palette-list");
-  const editorPrivacy = document.querySelector("#editor-privacy");
+  const moveFileDialog = document.querySelector("#move-file-dialog");
+  const moveFileForm = document.querySelector("#move-file-form");
+  const moveFileDestination = document.querySelector("#move-file-destination");
+  const moveFileCurrent = document.querySelector("#move-file-current");
+  const moveFileKind = document.querySelector("#move-file-kind");
+  const moveFileTree = document.querySelector("#move-file-tree");
+  const moveFileStatus = document.querySelector("#move-file-status");
+  const moveFileCancel = document.querySelector("#move-file-cancel");
   const editorStatus = document.querySelector("#editor-status");
-  const editorCommandForm = document.querySelector("#editor-command-form");
-  const editorCommandInput = document.querySelector("#editor-command-input");
+  const webGitHubActions = document.querySelector("#web-github-actions");
+  const githubSaveButton = document.querySelector("#github-save-button");
   const desktopGitActions = document.querySelector("#desktop-git-actions");
   const desktopGitStatus = document.querySelector("#desktop-git-status");
   const desktopCommitMessage = document.querySelector("#desktop-commit-message");
@@ -35,111 +184,67 @@
   const draftLinkButton = document.querySelector("#draft-link-button");
   const status = document.querySelector("#mode-status");
   const noteEditButton = document.querySelector("#note-edit-button");
-  const noteSyncStatus = document.querySelector("#note-sync-status");
   const editorSyncStatus = document.querySelector("#editor-sync-status");
   const noteTitle = document.querySelector(".note-header h1");
-  const defaultNoteTitle = noteTitle?.textContent || "";
-  const noteContent = document.querySelector(".note-page > .note-content");
+  const noteCommitStatus = document.querySelector("#note-commit-status");
+  const defaultNoteTitle = noteTitle?.textContent || virtualEntry?.title || "";
   const articles = document.querySelectorAll(".note-content");
   const editorRuntime = window.PascowlEditor;
   const desktopApi = window.__TAURI__?.core;
   const isDesktop = typeof desktopApi?.invoke === "function";
   const apiBase = (root.dataset.editorApi || "").replace(/\/+$/u, "");
-  const sourcePath = document.body.dataset.sourcePath || "";
+  let sourcePath = document.body.dataset.sourcePath || "";
   const sessionStorageKey = "pascowl-editor-session";
   const authReturnKey = "pascowl-editor-return";
+  const commitAfterAuthKey = "pascowl-editor-commit-after-auth";
   let sessionId = sessionStorage.getItem(sessionStorageKey) || "";
   let draftToken = "";
   let draftBaseSha = "";
   let draftSyncTimer;
   let draftSyncQueue = Promise.resolve();
   let editorInstance = null;
+  let editorChangeRevision = 0;
+  let editorOpenGeneration = 0;
   let publishedMarkdown = editorInput?.value || "";
   let draftState = "published";
+  let githubSaveBusy = false;
+  let trashedCurrentFile = false;
   let suppressEditorChanges = false;
   let searchIndex;
-  let viMode = false;
+  let siteSearchRequest = 0;
+  let searchMode = "omni";
+  let searchModeFeedbackTimer;
+  let viMode = true;
+  let vimInputMode = "normal";
+  let vimSelectionAnchor = null;
+  let linkHintState = null;
   let lastKeys = "";
   let paletteSelection = 0;
   let paletteCommands = [];
   let paletteVisibleCommands = [];
+  let moveKind = "file";
+  let moveTreePaths = [];
+  let moveCommitPaths = [];
+  let cambridgeSelection = "";
+  let cambridgeEditorSelection = false;
+  root.dataset.viMode = "true";
+  root.dataset.vimMode = vimInputMode;
 
   if (isDesktop && desktopGitActions) {
     desktopGitActions.hidden = false;
-    if (editorPrivacy) {
-      editorPrivacy.textContent = "Edits save to this repository. Commit stages only this note; pushing is separate.";
-    }
   }
-
-  function initializeRandomGlitches() {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const raster = document.querySelector(".crt-failure-screen");
-    const traces = raster ? [...raster.querySelectorAll(".crt-raster-trace")] : [];
-    if (raster && traces.length) {
-      const { width, height } = raster.viewBox.baseVal;
-      const bandHeight = height / traces.length;
-      traces.forEach((trace, index) => {
-        const bounds = trace.getBBox();
-        const x = Math.random() * Math.max(0, width - bounds.width);
-        const y = (index + Math.random()) * bandHeight;
-        trace.setAttribute("transform", `translate(${x - bounds.x} ${y - bounds.y})`);
-        trace.style.setProperty("--crt-line-breathe-duration", `${5 + Math.random() * 5}s`);
-        trace.style.setProperty("--crt-line-breathe-delay", `${-Math.random() * 10}s`);
-      });
-    }
-    root.style.setProperty("--ambient-drift-duration", `${24 + Math.random() * 20}s`);
-    root.style.setProperty("--crt-raster-duration", `${8 + Math.random() * 10}s`);
-    root.style.setProperty("--crt-static-duration", `${5 + Math.random() * 9}s`);
-    if (reducedMotion.matches) return;
-
-    let glitchTimer;
-    let releaseTimer;
-    let firstGlitch = true;
-    const scheduleGlitch = () => {
-      if (reducedMotion.matches) return;
-      const delay = firstGlitch ? 2500 + Math.random() * 3500 : 12000 + Math.random() * 24000;
-      firstGlitch = false;
-      glitchTimer = window.setTimeout(() => {
-        root.style.setProperty("--glitch-offset", `${Math.round(Math.random() * 90)}vh`);
-        root.style.setProperty("--glitch-shift", `${Math.random() < 0.5 ? -1 : 1}px`);
-        root.dataset.glitch = "true";
-        releaseTimer = window.setTimeout(() => {
-          delete root.dataset.glitch;
-        }, 50 + Math.random() * 80);
-        scheduleGlitch();
-      }, delay);
-    };
-
-    reducedMotion.addEventListener("change", (event) => {
-      window.clearTimeout(glitchTimer);
-      window.clearTimeout(releaseTimer);
-      delete root.dataset.glitch;
-      if (!event.matches) scheduleGlitch();
-    });
-    scheduleGlitch();
-  }
-
-  initializeRandomGlitches();
+  if (webGitHubActions) webGitHubActions.hidden = isDesktop;
 
   const themes = {
-    amber: { label: "Default Amber", key: "A" },
-    ibm: { label: "C:\\ IBM DOS", key: "I" },
-    green: { label: "Default Green", key: "G" },
+    amber: { label: "Default Amber" },
+    ibm: { label: "C:\\ IBM DOS" },
+    green: { label: "Default Green" },
   };
-  const systemColorScheme = window.matchMedia("(prefers-color-scheme: dark)");
   const savedTheme = localStorage.getItem("transparent-theme");
   const savedMode = localStorage.getItem("transparent-mode");
-  let modePreference = ["dark", "light"].includes(savedMode) ? savedMode : "system";
+  root.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
   root.dataset.theme = Object.hasOwn(themes, savedTheme) ? savedTheme : "amber";
-
-  function applyResolvedMode() {
-    root.dataset.modePreference = modePreference;
-    root.dataset.mode = modePreference === "system"
-      ? (systemColorScheme.matches ? "dark" : "light")
-      : modePreference;
-  }
-
-  applyResolvedMode();
+  root.dataset.glitchEffect = "crt";
 
   function updateThemeButton() {
     const theme = themes[root.dataset.theme] || themes.amber;
@@ -147,15 +252,14 @@
       themeToggle.setAttribute("aria-label", `Current CRT scheme: ${theme.label}. Click to change.`);
       themeToggle.title = `${theme.label} · click to cycle schemes`;
       themeToggle.setAttribute("aria-pressed", "true");
-      themeToggle.querySelector("span").textContent = theme.key;
     }
     if (modeToggle) {
       const mode = root.dataset.mode;
-      const preferenceLabel = modePreference === "system" ? "system" : "manual";
-      modeToggle.setAttribute("aria-label", `Current mode: ${mode} (${preferenceLabel}). Cycle system, light, and dark modes.`);
-      modeToggle.title = `Current mode: ${modePreference === "system" ? "system" : mode}; click to cycle system, light, and dark`;
+      const nextMode = mode === "light" ? "dark" : "light";
+      modeToggle.setAttribute("aria-label", `Current mode: ${mode}. Switch to ${nextMode} mode.`);
+      modeToggle.title = `Current mode: ${mode}; click to switch to ${nextMode}`;
       modeToggle.setAttribute("aria-pressed", String(mode === "light"));
-      modeToggle.querySelector("span").textContent = modePreference === "system" ? "A" : mode === "dark" ? "D" : "L";
+      modeToggle.dataset.modeIcon = mode;
     }
   }
 
@@ -168,9 +272,8 @@
   }
 
   function setMode(modeName) {
-    if (modeName !== "system" && modeName !== "dark" && modeName !== "light") return false;
-    modePreference = modeName;
-    applyResolvedMode();
+    if (modeName !== "dark" && modeName !== "light") return false;
+    root.dataset.mode = modeName;
     localStorage.setItem("transparent-mode", modeName);
     updateThemeButton();
     return true;
@@ -183,27 +286,128 @@
   }
 
   function cycleMode() {
-    const nextMode = modePreference === "system" ? "light" : modePreference === "light" ? "dark" : "system";
-    setMode(nextMode);
+    setMode(root.dataset.mode === "light" ? "dark" : "light");
   }
 
-  systemColorScheme.addEventListener("change", () => {
-    if (modePreference !== "system") return;
-    applyResolvedMode();
-    updateThemeButton();
-  });
   themeToggle?.addEventListener("click", cycleTheme);
   modeToggle?.addEventListener("click", cycleMode);
   updateThemeButton();
+
+  function setHomeMusicControl(muted, { loading = false, error = false } = {}) {
+    if (!homeMusicToggle) return;
+    if (error) {
+      homeMusicToggle.disabled = true;
+      homeMusicToggle.setAttribute("aria-label", "Background music unavailable");
+      homeMusicToggle.title = "YouTube could not load the background music.";
+      return;
+    }
+    homeMusicToggle.disabled = loading;
+    homeMusicToggle.dataset.muted = String(muted);
+    homeMusicToggle.setAttribute("aria-pressed", String(!muted));
+    homeMusicToggle.setAttribute(
+      "aria-label",
+      loading ? "Background music is loading" : `${muted ? "Unmute" : "Mute"} background music`,
+    );
+    homeMusicToggle.title = loading
+      ? "Background music is loading"
+      : `${muted ? "Unmute" : "Mute"} background music`;
+  }
+
+  function initializeHomeMusicPlayer() {
+    if (!homeVideoPlayer || !homeMusicToggle || !window.YT?.Player ||
+        homeVideoPlayer.dataset.initialized === "true") return;
+    homeVideoPlayer.dataset.initialized = "true";
+    const videoIds = (homeVideoPlayer.dataset.videoIds || "")
+      .split(",")
+      .map((videoId) => videoId.trim())
+      .filter((videoId) => /^[\w-]{11}$/u.test(videoId));
+    if (!videoIds.length) {
+      console.error("No valid YouTube background music video IDs are configured.");
+      setHomeMusicControl(true, { error: true });
+      return;
+    }
+    const videoId = videoIds[Math.floor(Math.random() * videoIds.length)];
+    let player;
+    let muted = true;
+    homeMusicToggle.addEventListener("click", () => {
+      if (!player) return;
+      muted = !muted;
+      if (muted) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.setVolume(40);
+        player.playVideo();
+      }
+      setHomeMusicControl(muted);
+    });
+    player = new window.YT.Player(homeVideoPlayer, {
+      videoId,
+      width: "1280",
+      height: "720",
+      playerVars: {
+        autoplay: 1,
+        cc_load_policy: 0,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        loop: 1,
+        modestbranding: 1,
+        mute: 1,
+        origin: window.location.origin,
+        playsinline: 1,
+        playlist: videoId,
+        rel: 0,
+      },
+      events: {
+        onReady(event) {
+          player = event.target;
+          const frame = player.getIframe();
+          frame.title = "YouTube background music";
+          frame.tabIndex = -1;
+          player.mute();
+          player.setVolume(40);
+          player.unloadModule("captions");
+          player.playVideo();
+          setHomeMusicControl(muted);
+        },
+        onError(event) {
+          console.error("Could not load the YouTube background music. Player error:", event.data);
+          setHomeMusicControl(muted, { error: true });
+        },
+      },
+    });
+  }
+
+  if (homeVideoPlayer && homeMusicToggle) {
+    setHomeMusicControl(true, { loading: true });
+    const previousYouTubeReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof previousYouTubeReady === "function") previousYouTubeReady();
+      initializeHomeMusicPlayer();
+    };
+    if (window.YT?.Player) {
+      initializeHomeMusicPlayer();
+    } else {
+      const youtubeApi = document.createElement("script");
+      youtubeApi.src = "https://www.youtube.com/iframe_api";
+      youtubeApi.async = true;
+      youtubeApi.onerror = () => {
+        console.error("Could not load the YouTube IFrame Player API.");
+        setHomeMusicControl(true, { error: true });
+      };
+      document.head.append(youtubeApi);
+    }
+  }
 
   const savedReadableLineLength = localStorage.getItem("transparent-readable-line-length");
   if (savedReadableLineLength === "false") root.dataset.readableLineLength = "false";
 
   function updateReadableToggle() {
-    readableToggle?.setAttribute(
-      "aria-checked",
-      String(root.dataset.readableLineLength !== "false"),
-    );
+    const enabled = root.dataset.readableLineLength !== "false";
+    readableToggle?.setAttribute("aria-pressed", String(enabled));
+    readableToggle?.setAttribute("aria-label", `Readable line length: ${enabled ? "on" : "off"}`);
+    readableToggle?.setAttribute("title", `Readable line length: ${enabled ? "on" : "off"}`);
   }
 
   function toggleReadableLineLength() {
@@ -225,41 +429,176 @@
       .replace(/^-|-$/g, "");
   }
 
-  async function openWikiLinkEditor(link) {
-    const target = new URL(link.href);
-    target.searchParams.set("edit", "1");
+  function renderLocalDictionaryLinks() {
+    if (!dictionaryShelf || !dictionaryTableBody || !dictionaryEmptyState) return;
+    dictionaryTableBody.querySelectorAll("[data-local-dictionary-entry]").forEach((row) => row.remove());
+    const existingPaths = new Set([...dictionaryTableBody.querySelectorAll("a[href]")].map((link) =>
+      new URL(link.href, document.baseURI).pathname,
+    ));
+    const terms = new Map();
     try {
-      const response = await fetch(target.href, { method: "HEAD", cache: "no-store" });
-      if (response.status === 404) {
-        showCommandMessage(`The dictionary note “${link.textContent.trim()}” is not published yet. Its stub is generated after the linked Markdown reaches the repository.`);
-        return;
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key?.startsWith("pascowl:markdown-draft:")) continue;
+        try {
+          const rawDraft = localStorage.getItem(key);
+          if (!rawDraft) continue;
+          const draft = JSON.parse(rawDraft);
+          if (typeof draft.path !== "string" || !draft.path.startsWith("Content/") ||
+              draft.path.startsWith("Content/dictionary/") || typeof draft.content !== "string") continue;
+          for (const match of draft.content.matchAll(/\[\[([^[\]]+)\]\]/gu)) {
+            if (match.index > 0 && draft.content[match.index - 1] === "!") continue;
+            const term = match[1].split("|", 1)[0].split("#", 1)[0].trim();
+            const slug = slugify(term);
+            if (term && slug) terms.set(slug, term);
+          }
+        } catch (error) {
+          console.error(`Could not read local dictionary draft ${key}:`, error);
+        }
       }
-      if (!response.ok) throw new Error(`The note check returned ${response.status}.`);
     } catch (error) {
-      console.error("Could not check the internal-link target:", error);
-      showCommandMessage(`Could not open this dictionary note. ${error.message}`);
+      console.error("Could not read local dictionary links:", error);
+    }
+
+    for (const [slug, term] of [...terms.entries()].sort((left, right) =>
+      left[1].localeCompare(right[1], undefined, { sensitivity: "base" }),
+    )) {
+      const entryPath = new URL(`${root.dataset.dictionaryPath}${slug}/`, document.baseURI).pathname;
+      if (dictionaryPages.has(entryPath) || existingPaths.has(entryPath)) continue;
+      const draftUrl = new URL(root.dataset.dictionaryPath, document.baseURI);
+      draftUrl.searchParams.set("newEntry", term);
+      const link = document.createElement("a");
+      link.className = "course-shelf-link";
+      link.href = draftUrl.href;
+      link.textContent = term;
+      const heading = document.createElement("th");
+      heading.scope = "row";
+      heading.append(link);
+      const kind = document.createElement("td");
+      kind.textContent = /\s/u.test(term) ? "phrase" : "word";
+      const source = document.createElement("td");
+      source.textContent = "Local draft";
+      const row = document.createElement("tr");
+      row.dataset.localDictionaryEntry = "true";
+      row.append(heading, kind, source);
+      dictionaryTableBody.append(row);
+      existingPaths.add(entryPath);
+    }
+
+    const rows = [...dictionaryTableBody.querySelectorAll("tr")].sort((left, right) =>
+      left.querySelector("th")?.textContent.localeCompare(right.querySelector("th")?.textContent, undefined, { sensitivity: "base" }) || 0,
+    );
+    dictionaryTableBody.append(...rows);
+    const hasEntries = dictionaryTableBody.children.length > 0;
+    dictionaryShelf.hidden = !hasEntries;
+    dictionaryEmptyState.hidden = hasEntries;
+  }
+
+  renderLocalDictionaryLinks();
+  window.addEventListener("storage", renderLocalDictionaryLinks);
+
+  function openWikiLink(link) {
+    const target = new URL(link.href);
+    if (!dictionaryPages.has(target.pathname)) {
+      const title = link.dataset.wikiTerm || link.textContent.trim();
+      const fallback = new URL(root.dataset.dictionaryPath, document.baseURI);
+      fallback.searchParams.set("newEntry", title);
+      location.assign(fallback.href);
       return;
     }
+
     location.assign(target.href);
   }
 
-  async function openDictionaryEntryEditor(term) {
+  function openDictionaryEntry(term) {
     const slug = slugify(term);
     if (!slug) return;
     const target = new URL(`${root.dataset.dictionaryPath}${slug}/`, document.baseURI);
     const link = document.createElement("a");
     link.href = target.href;
     link.textContent = term;
-    await openWikiLinkEditor(link);
+    link.dataset.wikiTerm = term;
+    openWikiLink(link);
   }
 
   document.addEventListener("click", (event) => {
-    if (!event.altKey || event.button !== 0) return;
     const link = event.target instanceof Element ? event.target.closest("a.wiki-link") : null;
-    if (!link) return;
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    void openWikiLinkEditor(link);
+    openWikiLink(link);
   });
+
+  const cambridgeLookup = document.createElement("button");
+  cambridgeLookup.className = "cambridge-selection-button";
+  cambridgeLookup.type = "button";
+  cambridgeLookup.setAttribute("aria-label", "Look up selected text on Cambridge Dictionary");
+  cambridgeLookup.title = "Look up on Cambridge Dictionary";
+  cambridgeLookup.hidden = true;
+  const cambridgeLogo = document.createElement("img");
+  cambridgeLogo.src = "https://dictionary.cambridge.org/external/images/rv2-design/CDO-logo-horizontal-negative.svg";
+  cambridgeLogo.alt = "";
+  cambridgeLogo.referrerPolicy = "no-referrer";
+  cambridgeLogo.addEventListener("error", () => {
+    cambridgeLogo.remove();
+    cambridgeLookup.textContent = "Cambridge";
+  }, { once: true });
+  cambridgeLookup.append(cambridgeLogo);
+  cambridgeLookup.addEventListener("mousedown", (event) => event.preventDefault());
+  cambridgeLookup.addEventListener("click", () => {
+    if (!cambridgeSelection) return;
+    const word = cambridgeSelection.toLocaleLowerCase().replace(/\s+/gu, " ").trim().replace(/ /gu, "-");
+    const url = new URL(`https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(word)}`);
+    window.open(url.href, "_blank", "noopener,noreferrer");
+  });
+  document.body.append(cambridgeLookup);
+
+  function hideCambridgeLookup() {
+    cambridgeSelection = "";
+    cambridgeEditorSelection = false;
+    cambridgeLookup.hidden = true;
+  }
+
+  function showCambridgeLookup(text, rect, fromEditor = false) {
+    const selection = text.trim().replace(/\s+/gu, " ");
+    if (!rect || !selection || selection.length > 64 ||
+        !/^[\p{Letter}\p{Mark}\p{Number}][\p{Letter}\p{Mark}\p{Number}'’ -]*$/u.test(selection)) {
+      hideCambridgeLookup();
+      return;
+    }
+    cambridgeSelection = selection;
+    cambridgeEditorSelection = fromEditor;
+    cambridgeLookup.hidden = false;
+    const lookupWidth = cambridgeLookup.getBoundingClientRect().width;
+    const lookupCenter = Math.max(
+      lookupWidth / 2 + 8,
+      Math.min(window.innerWidth - lookupWidth / 2 - 8, rect.left + rect.width / 2),
+    );
+    cambridgeLookup.style.left = `${lookupCenter}px`;
+    cambridgeLookup.style.top = `${Math.max(8, rect.top > 56 ? rect.top - 56 : rect.bottom + 8)}px`;
+  }
+
+  document.addEventListener("dblclick", (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest("main") ||
+        event.target.closest("a, button, input, textarea, select, summary, #editor-overlay")) return;
+    window.setTimeout(() => {
+      const selection = window.getSelection();
+      const text = selection?.toString().trim().replace(/\s+/gu, " ") || "";
+      if (!selection || !text) {
+        hideCambridgeLookup();
+        return;
+      }
+      const range = selection.getRangeAt(0);
+      showCambridgeLookup(text, range.getBoundingClientRect());
+    }, 0);
+  });
+  document.addEventListener("selectionchange", () => {
+    if (!cambridgeLookup.hidden && !cambridgeEditorSelection &&
+        window.getSelection()?.toString().trim().replace(/\s+/gu, " ") !== cambridgeSelection) {
+      hideCambridgeLookup();
+    }
+  });
+  window.addEventListener("scroll", hideCambridgeLookup, { passive: true, capture: true });
+  window.addEventListener("resize", hideCambridgeLookup, { passive: true });
 
   function linkifyNotes(article) {
     if (!article) return;
@@ -288,6 +627,7 @@
         const link = document.createElement("a");
         link.className = "wiki-link";
         link.href = new URL(`${root.dataset.dictionaryPath}${slugify(term)}/`, document.baseURI).href;
+        link.dataset.wikiTerm = term;
         link.textContent = label;
         fragment.append(link);
         last = start + match[0].length;
@@ -307,11 +647,9 @@
     return title ? (title[1] || title[2] || title[3]).trim() : "";
   }
 
-  function renderEditorPreview(source) {
-    if (!editorPreview || !editorRuntime) return;
-    editorPreview.innerHTML = editorRuntime.renderMarkdown(source);
-    linkifyNotes(editorPreview);
-    if (editorTitle) editorTitle.textContent = markdownTitle(source) || defaultNoteTitle || "Untitled note";
+  function updateEditorTitle(source) {
+    if (!editorTitle) return;
+    editorTitle.textContent = markdownTitle(source) || defaultNoteTitle || "Untitled note";
   }
 
   function applyDraftToPage(source) {
@@ -325,10 +663,24 @@
 
   function setDraftStatus(state, label) {
     draftState = state;
-    for (const badge of [noteSyncStatus, editorSyncStatus]) {
-      if (!badge) continue;
-      badge.dataset.state = state;
-      badge.textContent = label;
+    if (editorSyncStatus) {
+      editorSyncStatus.dataset.state = state;
+      editorSyncStatus.textContent = label;
+    }
+
+    const pendingCommit = state === "committed" || state === "not-pushed" ||
+      ["local", "cloud", "error"].includes(state);
+    const commitLabel = state === "committed" || state === "not-pushed"
+      ? "Not pushed"
+      : "Not committed";
+    if (noteCommitStatus) {
+      noteCommitStatus.hidden = noteCommitStatus.dataset.hasCommit === "false"
+        ? false
+        : !pendingCommit;
+      if (!noteCommitStatus.hidden) {
+        noteCommitStatus.textContent = commitLabel;
+        noteCommitStatus.dataset.state = "uncommitted";
+      }
     }
   }
 
@@ -347,6 +699,10 @@
 
   async function saveDesktopNote() {
     if (!isDesktop || !editorInput || !sourcePath) return false;
+    if (trashedCurrentFile) {
+      setEditorStatus("This note has been moved to Trash and can no longer be edited.", "error");
+      return false;
+    }
     try {
       await desktopApi.invoke("save_markdown", {
         path: sourcePath,
@@ -366,21 +722,29 @@
 
   async function commitDesktopNote(closeAfterCommit = false) {
     if (!isDesktop || !editorInput || !sourcePath) return;
-    const saved = await persistDraftNow();
+    const saved = trashedCurrentFile || await persistDraftNow();
     if (!saved) return;
     const title = noteTitle?.textContent || "Markdown note";
-    const message = desktopCommitMessage?.value.trim() || `Update ${title}`;
+    const message = desktopCommitMessage?.value.trim() ||
+      (trashedCurrentFile ? `Move to Trash: ${title}` : `Update ${title}`);
     if (desktopCommitButton) desktopCommitButton.disabled = true;
     try {
       const commit = await desktopApi.invoke("commit_markdown", {
         path: sourcePath,
         message,
+        paths: moveCommitPaths.length ? moveCommitPaths : [sourcePath],
       });
+      moveCommitPaths = [];
       publishedMarkdown = editorInput.value;
-      applyDraftToPage(editorInput.value);
-      setDraftStatus("committed", "Committed locally · Not pushed");
-      setEditorStatus(`Commit ${commit} created locally. Push separately when ready.`, "committed");
-      await updateDesktopGitStatus();
+      if (trashedCurrentFile) {
+        setDraftStatus("committed", "Not pushed");
+        setEditorStatus(`Trash move committed locally (${commit}). Push it to GitHub; the file will be purged after 14 days.`, "committed");
+      } else {
+        applyDraftToPage(editorInput.value);
+        setDraftStatus("committed", "Committed locally · Not pushed");
+        setEditorStatus(`Commit ${commit} created locally. Push separately when ready.`, "committed");
+        await updateDesktopGitStatus();
+      }
       if (closeAfterCommit) closeEditor(true);
     } catch (error) {
       console.error("Could not commit the local Markdown note:", error);
@@ -396,8 +760,10 @@
     if (desktopPushButton) desktopPushButton.disabled = true;
     try {
       const message = await desktopApi.invoke("push_changes");
-      setDraftStatus("pushed", "Pushed to remote");
-      setEditorStatus(message, "synced");
+      setDraftStatus("pushed", trashedCurrentFile ? "Trash move pushed" : "Pushed to remote");
+      setEditorStatus(trashedCurrentFile
+        ? "Trash move pushed. The note will be permanently removed from the repository after 14 days."
+        : message, "synced");
     } catch (error) {
       console.error("Could not push local commits:", error);
       setDraftStatus("error", "Push failed");
@@ -412,25 +778,66 @@
     suppressEditorChanges = true;
     editorInstance?.setValue(value);
     suppressEditorChanges = false;
-    renderEditorPreview(value);
+    updateEditorTitle(value);
   }
 
   async function getSearchIndex() {
     if (!searchIndex) {
-      const response = await fetch(new URL(root.dataset.searchIndex, document.baseURI));
-      if (!response.ok) throw new Error(`Search index request failed (${response.status})`);
-      searchIndex = await response.json();
+      try {
+        const response = await fetch(new URL(root.dataset.searchIndex, document.baseURI));
+        if (!response.ok) throw new Error(`Search index request failed (${response.status})`);
+        const index = await response.json();
+        if (!Array.isArray(index)) throw new TypeError("Search index must be an array.");
+        searchIndex = index.map((item) => {
+          if (typeof item.sourcePath !== "string" || !item.sourcePath) return item;
+          const value = localStorage.getItem(`pascowl:markdown-draft:${item.sourcePath}`);
+          if (!value) return item;
+          try {
+            const draft = JSON.parse(value);
+            if (draft.path !== item.sourcePath || typeof draft.content !== "string") return item;
+            return { ...item, searchable: `${item.searchable || ""} ${draft.content}` };
+          } catch (error) {
+            console.error(`Could not read local draft for ${item.sourcePath}:`, error);
+            return item;
+          }
+        });
+        if (homeIndexStatus) homeIndexStatus.textContent = `${searchIndex.length} RECORDS`;
+      } catch (error) {
+        if (homeIndexStatus) homeIndexStatus.textContent = "OFFLINE";
+        throw error;
+      }
     }
     return searchIndex;
   }
 
-  function rankSearchResults(index, query) {
+  function compactSearchText(value) {
+    return value.normalize("NFKD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLocaleLowerCase()
+      .replace(/[^\p{Letter}\p{Number}]/gu, "");
+  }
+
+  function getTitleInitialism(title) {
+    const normalized = title.normalize("NFKD").replace(/\p{Diacritic}/gu, "").trim();
+    if (!/^(?:[\p{Letter}\p{Number}]\.?\s*){2,}$/u.test(normalized)) return "";
+    return compactSearchText(normalized);
+  }
+
+  function setHomeQueryStatus(value) {
+    if (homeQueryStatus) homeQueryStatus.textContent = value;
+  }
+
+  function rankSearchResults(index, query, mode = searchMode) {
     const normalizedQuery = query.trim().toLocaleLowerCase();
+    const compactQuery = compactSearchText(query);
     const terms = normalizedQuery.split(/\s+/u).filter(Boolean);
 
     return index.map((item, indexPosition) => {
       const title = item.title.toLocaleLowerCase();
-      const searchable = `${item.title} ${item.searchable} ${item.section}`.toLocaleLowerCase();
+      const initialism = getTitleInitialism(item.title);
+      const searchable = (mode === "files"
+        ? `${item.title} ${item.url}`
+        : `${item.title} ${item.searchable} ${item.section} ${item.url}`).toLocaleLowerCase();
       const matchingTitleTerms = terms.filter((term) => title.includes(term)).length;
       const matchingTerms = terms.filter((term) => searchable.includes(term)).length;
       let score = 0;
@@ -438,6 +845,7 @@
       if (title === normalizedQuery) score = 1000;
       else if (title.startsWith(normalizedQuery)) score = 800;
       else if (title.includes(normalizedQuery)) score = 600;
+      else if (compactQuery.length >= 2 && initialism.startsWith(compactQuery)) score = 750;
       else if (matchingTitleTerms === terms.length) score = 500 + matchingTitleTerms;
       else if (searchable.includes(normalizedQuery)) score = 300;
       else if (matchingTerms) score = 100 + matchingTerms;
@@ -452,6 +860,130 @@
       .map((result) => result.item);
   }
 
+  const searchTypeLabels = {
+    pages: "Pages",
+    notes: "Notes",
+    dictionary: "Dictionary",
+  };
+
+  function getSearchResultType(item) {
+    if (Object.hasOwn(searchTypeLabels, item.type)) return item.type;
+    if (item.section === "dictionary") return "dictionary";
+    if (item.section === "courses") return "notes";
+    return "pages";
+  }
+
+  function createSearchResultMeta(item, sectionLabel = item.section) {
+    const meta = document.createElement("span");
+    meta.className = "search-result-meta";
+    if (sectionLabel) {
+      const section = document.createElement("small");
+      section.className = "search-result-section";
+      section.textContent = sectionLabel;
+      meta.append(section);
+    }
+
+    const type = getSearchResultType(item);
+    const tag = document.createElement("span");
+    tag.className = "search-type-tag";
+    tag.dataset.type = type;
+    tag.textContent = searchTypeLabels[type];
+    meta.append(tag);
+    return meta;
+  }
+
+  function createSearchSnippet(item, query) {
+    const decoder = document.createElement("textarea");
+    decoder.innerHTML = item.searchable || "";
+    const text = decoder.value
+      .replace(/```[\s\S]*?```/gu, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/gu, " ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/gu, "$1")
+      .replace(/\{\{[<%][\s\S]*?[>%]\}\}/gu, " ")
+      .replace(/<[^>]*>/gu, " ")
+      .replace(/^\s{0,3}#{1,6}\s+/gmu, "")
+      .replace(/^\s{0,3}>\s?/gmu, "")
+      .replace(/^\s*(?:[-+*]|\d+\.)\s+/gmu, "")
+      .replace(/[*_~`]/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+    const terms = [...new Set(query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean))];
+    const lowerText = text.toLocaleLowerCase();
+    const hits = terms.map((term) => ({ term, index: lowerText.indexOf(term) }))
+      .filter((hit) => hit.index >= 0)
+      .sort((left, right) => left.index - right.index);
+    if (!hits.length) return null;
+
+    const firstHit = hits[0];
+    let start = Math.max(0, firstHit.index - 54);
+    if (start > 0) {
+      const boundary = text.indexOf(" ", start);
+      if (boundary >= 0 && boundary < firstHit.index) start = boundary + 1;
+    }
+    let end = Math.min(text.length, start + 148);
+    if (end < text.length) {
+      const boundary = text.lastIndexOf(" ", end);
+      if (boundary > firstHit.index + firstHit.term.length) end = boundary;
+    }
+
+    const excerpt = text.slice(start, end);
+    const snippet = document.createElement("span");
+    snippet.className = "search-match-snippet";
+    snippet.setAttribute("aria-label", `Content match: ${excerpt}`);
+    if (start > 0) snippet.append(document.createTextNode("…"));
+
+    const matcher = new RegExp(
+      terms.sort((left, right) => right.length - left.length)
+        .map((term) => term.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"))
+        .join("|"),
+      "giu",
+    );
+    let cursor = 0;
+    for (const match of excerpt.matchAll(matcher)) {
+      if (match.index > cursor) snippet.append(document.createTextNode(excerpt.slice(cursor, match.index)));
+      const mark = document.createElement("mark");
+      mark.textContent = match[0];
+      snippet.append(mark);
+      cursor = match.index + match[0].length;
+    }
+    if (cursor < excerpt.length) snippet.append(document.createTextNode(excerpt.slice(cursor)));
+    if (end < text.length) snippet.append(document.createTextNode("…"));
+    return snippet;
+  }
+
+  function appendSearchSnippet(link, item, query) {
+    if (searchMode === "files") return;
+    const snippet = createSearchSnippet(item, query);
+    if (snippet) link.append(snippet);
+  }
+
+  function setSearchMode(mode) {
+    searchMode = mode;
+    if (homeSearchMode) homeSearchMode.textContent = mode === "files" ? "NORMAL SEARCH" : "OMNI SEARCH";
+    const label = mode === "files" ? "Search files" : "Omni-search";
+    if (search) {
+      search.placeholder = label;
+      search.setAttribute("aria-label", label);
+    }
+    if (searchLabel) searchLabel.textContent = label;
+    if (commandInput) {
+      commandInput.placeholder = " ";
+      commandInput.title = label;
+      commandInput.setAttribute("aria-label", `${label} or enter a command`);
+    }
+    if (commandInputLabel) commandInputLabel.textContent = `${label} or enter a command`;
+    commandForm?.classList.remove("is-command");
+    setHomeQueryStatus("IDLE");
+    if (status) {
+      window.clearTimeout(searchModeFeedbackTimer);
+      status.textContent = `${mode === "files" ? "FILE SEARCH" : "OMNI-SEARCH"} ACTIVE`;
+      status.classList.add("is-search-mode-feedback", "is-visible");
+      searchModeFeedbackTimer = window.setTimeout(() => {
+        status.classList.remove("is-search-mode-feedback", "is-visible");
+      }, 2200);
+    }
+  }
+
   function setEditorStatus(message, state = "") {
     if (!editorStatus) return;
     editorStatus.textContent = message;
@@ -459,16 +991,92 @@
   }
 
   function setAuthState(state, label) {
-    if (!authControl || !authLabel) return;
-    authControl.dataset.authState = state;
-    authLabel.textContent = label;
-    authControl.disabled = state === "unavailable";
-    authControl.setAttribute("aria-label", label);
-    authControl.title = state === "signed-in"
-      ? "Sign out of Pascowl"
-      : state === "unavailable"
-        ? "The editor service has not been configured"
-        : "Sign in with GitHub";
+    if (authControl && authLabel) {
+      authControl.dataset.authState = state;
+      authLabel.textContent = label;
+      authControl.disabled = state === "unavailable";
+      authControl.setAttribute("aria-label", label);
+      authControl.title = state === "signed-in"
+        ? "Sign out of Pascowl"
+        : state === "unavailable"
+          ? "The editor service has not been configured"
+          : "Sign in with GitHub";
+    }
+    updateGitHubSaveButton();
+  }
+
+  function updateGitHubSaveButton() {
+    if (!githubSaveButton) return;
+    if (virtualEntry) {
+      githubSaveButton.textContent = "Create on GitHub";
+      githubSaveButton.title = "Copy this new note and open GitHub to create and commit its Markdown file.";
+      githubSaveButton.disabled = !sourcePath.startsWith("Content/Courses/") &&
+        !sourcePath.startsWith("Content/dictionary/");
+      return;
+    }
+    if (!apiBase) {
+      githubSaveButton.textContent = "Edit on GitHub";
+      githubSaveButton.title = "Open this Markdown file in GitHub; local edits are copied for you to paste.";
+      githubSaveButton.disabled = !sourcePath.startsWith("Content/") || !sourcePath.endsWith(".md");
+      return;
+    }
+    githubSaveButton.textContent = sessionId ? "Save to GitHub" : "Connect & save";
+    githubSaveButton.title = sessionId
+      ? "Commit this note to pascowl/pascowl.com."
+      : "Sign in as pascowl; this draft will be committed after sign-in.";
+    githubSaveButton.disabled = githubSaveBusy;
+  }
+
+  async function openGitHubWebEditor() {
+    const pathParts = sourcePath.split("/");
+    if (!sourcePath.startsWith("Content/") || !sourcePath.endsWith(".md") ||
+        pathParts.some((part) => !part || part === "." || part === "..")) {
+      setEditorStatus("This page does not have a Markdown file in Content/ to edit on GitHub.", "error");
+      return;
+    }
+
+    const encodedPath = pathParts.map(encodeURIComponent).join("/");
+    const githubUrl = virtualEntry
+      ? new URL(`https://github.com/pascowl/pascowl.com/new/gh-pages?filename=${encodeURIComponent(sourcePath)}`)
+      : new URL(`https://github.com/pascowl/pascowl.com/edit/gh-pages/${encodedPath}`);
+    const hasLocalEdits = Boolean(virtualEntry || (editorInput && editorInput.value !== publishedMarkdown));
+    if (hasLocalEdits) {
+      setDraftStatus("local", "Local draft");
+      saveLocalDraft();
+    }
+    const clipboardWrite = hasLocalEdits && navigator.clipboard
+      ? navigator.clipboard.writeText(editorInput.value).then(
+        () => true,
+        (error) => {
+          console.error("Could not copy the current Markdown draft:", error);
+          return false;
+        },
+      )
+      : Promise.resolve(false);
+
+    const githubTab = window.open(githubUrl.href, "_blank");
+    if (!githubTab) {
+      const copied = await clipboardWrite;
+      setEditorStatus(
+        copied
+          ? "GitHub was blocked by the browser. Your draft is copied; allow pop-ups and try again."
+          : "GitHub was blocked by the browser. Allow pop-ups and try again.",
+        "error",
+      );
+      return;
+    }
+    githubTab.opener = null;
+    if (hasLocalEdits) {
+      const copied = await clipboardWrite;
+      setEditorStatus(
+        copied
+          ? "Draft copied. Paste it into GitHub's editor, review it, and commit there."
+          : "GitHub opened. Clipboard access failed; download the Markdown and paste it into GitHub's editor.",
+        copied ? "local" : "error",
+      );
+    } else {
+      setEditorStatus("GitHub opened in a new tab. Sign in as pascowl, review the file, and commit there.");
+    }
   }
 
   async function apiRequest(path, { method = "GET", token = "", body } = {}) {
@@ -532,6 +1140,28 @@
     return `${location.origin}${location.pathname}${location.search}#draft=${encodeURIComponent(token)}`;
   }
 
+  function rememberGitHubCommit(closeAfterCommit = false) {
+    sessionStorage.setItem(commitAfterAuthKey, JSON.stringify({
+      path: sourcePath,
+      requestedAt: Date.now(),
+      closeAfterCommit,
+    }));
+  }
+
+  function getPendingGitHubCommit() {
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(commitAfterAuthKey) || "null");
+      return pending?.path === sourcePath &&
+        Number.isSafeInteger(pending.requestedAt) &&
+        Date.now() - pending.requestedAt < 10 * 60 * 1000
+        ? pending
+        : null;
+    } catch (error) {
+      console.error("Could not read the pending GitHub save:", error);
+      return null;
+    }
+  }
+
   function setDraftToken(token) {
     draftToken = token;
     if (!token) return;
@@ -547,10 +1177,18 @@
 
   async function syncDraftOnce() {
     if (!editorInput || !sourcePath) return false;
-    setDraftStatus("local", "Local draft · This browser");
+    const matchesPublished = !virtualEntry && editorInput.value === publishedMarkdown;
+    setDraftStatus(matchesPublished ? "pushed" : "local", matchesPublished ? "Pushed" : "Local draft");
     saveLocalDraft();
-    if (!apiBase) {
-      setEditorStatus("Saved on this device only. Cloud draft sync is not configured.", "local");
+    if (matchesPublished) {
+      setEditorStatus("This browser draft matches the pushed version.", "pushed");
+      return true;
+    }
+    if (!apiBase || virtualEntry) {
+      const message = virtualEntry
+        ? `This new note is saved in this browser only at ${sourcePath}. Use Create on GitHub or download it to add it to the repository.`
+        : "Saved on this device only. Cloud draft sync is not configured.";
+      setEditorStatus(message, "local");
       return false;
     }
     try {
@@ -603,7 +1241,8 @@
       }, 700);
       return;
     }
-    setDraftStatus("local", "Local draft · This browser");
+    const matchesPublished = !virtualEntry && editorInput.value === publishedMarkdown;
+    setDraftStatus(matchesPublished ? "pushed" : "local", matchesPublished ? "Pushed" : "Local draft");
     saveLocalDraft();
     setEditorStatus("Saving draft…", "local");
     clearTimeout(draftSyncTimer);
@@ -666,33 +1305,20 @@
   async function beginGitHubLogin() {
     if (!apiBase) {
       setEditorStatus("The cloud editor is not configured yet. Your local draft is unchanged.");
-      return;
+      return false;
     }
-    if (editorOverlay && !editorOverlay.hidden) await persistDraftNow();
+    if (editorOverlay && !editorOverlay.hidden) {
+      const saved = await persistDraftNow();
+      if (!saved) {
+        setEditorStatus("The draft could not sync. It remains saved on this device; GitHub sign-in was not started.", "error");
+        return false;
+      }
+    }
     const returnTo = `${location.pathname}${location.search}${location.hash}`;
     sessionStorage.setItem(authReturnKey, returnTo);
     const authReturn = `${location.pathname}${location.search}`;
     location.assign(`${apiBase}/auth/login?return=${encodeURIComponent(authReturn)}`);
-  }
-
-  function setEditorView(view) {
-    if (!editorWorkspace) return;
-    editorWorkspace.dataset.view = view;
-    const readingPane = editorWorkspace.querySelector(".editor-reading-pane");
-    if (readingPane) readingPane.hidden = view !== "reading";
-    if (editorViewToggle) {
-      editorViewToggle.textContent = view === "source" ? "Reading view" : "Source view";
-      editorViewToggle.setAttribute("aria-label", `Switch to ${view === "source" ? "reading" : "source"} view`);
-      editorViewToggle.setAttribute("aria-pressed", String(view === "reading"));
-    }
-  }
-
-  function toggleEditorView() {
-    if (!editorWorkspace) return;
-    const view = editorWorkspace.dataset.view === "source" ? "reading" : "source";
-    setEditorView(view);
-    if (view === "source") editorInstance?.focus();
-    else editorWorkspace.querySelector(".editor-preview-scroll")?.focus();
+    return true;
   }
 
   async function signOut() {
@@ -713,20 +1339,33 @@
       showCommandMessage("This page has no editable Markdown source.");
       return;
     }
+    setVimInputMode("normal");
+    hideCambridgeLookup();
     if (!editorInstance) {
       showCommandMessage("The Markdown editor could not start. Reload the page and check the browser console.");
       return;
     }
     editorOverlay.hidden = false;
+    const openGeneration = ++editorOpenGeneration;
     document.body.dataset.editMode = "true";
-    setEditorView("source");
+    if (noteContent) noteContent.hidden = true;
+    if (noteEditButton) noteEditButton.hidden = true;
+    const openingRevision = editorChangeRevision;
 
-    if (isDesktop) {
+    if (isDesktop && virtualEntry) {
+      setDraftStatus("local", "New note · Local repository");
+      setEditorStatus(`Creating ${sourcePath} in the local repository…`, "local");
+      await saveDesktopNote();
+    } else if (isDesktop) {
       try {
-        editorInput.value = await desktopApi.invoke("read_markdown", { path: sourcePath });
-        publishedMarkdown = editorInput.value;
+        const content = await desktopApi.invoke("read_markdown", { path: sourcePath });
+        if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
+        publishedMarkdown = content;
         draftBaseSha = "";
-        applyDraftToPage(editorInput.value);
+        if (editorChangeRevision === openingRevision) {
+          editorInput.value = content;
+          applyDraftToPage(content);
+        }
         setDraftStatus("published", "Local repository");
         setEditorStatus("Loaded from the local repository. Changes save automatically; commit or push when ready.");
         if (desktopCommitMessage) {
@@ -734,17 +1373,34 @@
         }
         await updateDesktopGitStatus();
       } catch (error) {
+        if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
         console.error("Could not load the local Markdown note:", error);
-        editorOverlay.hidden = true;
-        delete document.body.dataset.editMode;
-        showCommandMessage(`Could not load this note from the local repository. ${String(error)}`);
-        return;
+        if (editorChangeRevision === openingRevision) {
+          editorOverlay.hidden = true;
+          if (noteContent) noteContent.hidden = false;
+          if (noteEditButton) noteEditButton.hidden = false;
+          delete document.body.dataset.editMode;
+          showCommandMessage(`Could not load this note from the local repository. ${String(error)}`);
+          return;
+        }
+        setEditorStatus(`Your edits were kept; the local source could not be loaded. ${String(error)}`, "local");
+      }
+    } else if (virtualEntry) {
+      const local = readLocalDraft("");
+      if (local) {
+        editorInput.value = local.content;
+        setDraftStatus("local", "Local draft");
+        setEditorStatus(`Recovered this device’s new note at ${sourcePath}. Use Create on GitHub or :download to add it to the repository.`, "local");
+      } else {
+        setDraftStatus("local", "New note · Local draft");
+        setEditorStatus(`New note draft at ${sourcePath} started in this browser. Use Create on GitHub or :download to add it to the repository.`, "local");
       }
     } else if (recover && draftToken) {
       try {
         const draft = await apiRequest("/api/draft", { token: draftToken });
+        if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
         if (draft.path !== sourcePath) throw new Error("This recovery link belongs to a different note.");
-        editorInput.value = draft.content;
+        if (editorChangeRevision === openingRevision) editorInput.value = draft.content;
         draftBaseSha = draft.baseSha;
         setDraftStatus("cloud", "Cloud draft recovered");
         if (draftLinkActions && draftLinkValue) {
@@ -753,9 +1409,10 @@
         }
         setEditorStatus("Recovered cloud draft. Changes continue syncing automatically.", "synced");
       } catch (error) {
+        if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
         console.error("Draft recovery failed:", error);
         const local = readLocalDraft();
-        if (local) {
+        if (local && editorChangeRevision === openingRevision) {
           editorInput.value = local.content;
           draftBaseSha = local.baseSha || "";
           setDraftStatus(local.syncState || "local", "Local draft recovered");
@@ -766,46 +1423,66 @@
       if (apiBase) {
         try {
           const latest = await apiRequest(`/api/source?path=${encodeURIComponent(sourcePath)}`);
-          editorInput.value = latest.content;
+          if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
           draftBaseSha = latest.baseSha;
           publishedMarkdown = latest.content;
-          applyDraftToPage(latest.content);
+          if (editorChangeRevision === openingRevision) {
+            editorInput.value = latest.content;
+            applyDraftToPage(latest.content);
+          } else {
+            setEditorStatus("Your edits were kept while the published version loaded.", "local");
+          }
           setDraftStatus("published", "Published · GitHub");
         } catch (error) {
+          if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
           console.error("Could not fetch the latest Markdown source:", error);
           const local = readLocalDraft("");
-          if (!local) {
+          if (editorChangeRevision !== openingRevision) {
+            setDraftStatus("local", "Local draft");
+            setEditorStatus(`Your edits were kept; the latest source could not be loaded. ${error.message}`, "local");
+          } else if (!local) {
             editorOverlay.hidden = true;
+            if (noteContent) noteContent.hidden = false;
+            if (noteEditButton) noteEditButton.hidden = false;
             delete document.body.dataset.editMode;
             showCommandMessage(`Could not load this note's Markdown source. ${error.message}`);
             return;
           }
-          editorInput.value = local.content;
-          draftBaseSha = local.baseSha || "";
-          setDraftStatus("local", "Local draft · This browser");
-          setEditorStatus(`Using this device's saved draft. ${error.message}`, "local");
+          if (editorChangeRevision === openingRevision && local) {
+            editorInput.value = local.content;
+            draftBaseSha = local.baseSha || "";
+            setDraftStatus("local", "Local draft");
+            setEditorStatus(`Using this device's saved draft. ${error.message}`, "local");
+          }
         }
       } else {
         const local = readLocalDraft("");
         if (local) {
           editorInput.value = local.content;
           draftBaseSha = local.baseSha || "";
-          setDraftStatus(local.syncState || "local", "Local draft · This browser");
+          const matchesPublished = local.content === publishedMarkdown;
+          setDraftStatus(matchesPublished ? "pushed" : "local", matchesPublished ? "Pushed" : "Local draft");
         } else {
           draftBaseSha = "";
           setDraftStatus("published", "Published · GitHub");
         }
       }
       const local = readLocalDraft("");
-      if (local && local.content !== editorInput.value) {
-        editorInput.value = local.content;
-        draftBaseSha = local.baseSha || draftBaseSha;
-        setDraftStatus(local.syncState || "local", "Local draft recovered");
-        setEditorStatus("Recovered this device’s local draft. Cloud sync will resume when available.", "local");
+      if (local && editorChangeRevision === openingRevision) {
+        if (!virtualEntry && local.content === publishedMarkdown) {
+          setDraftStatus("pushed", "Pushed");
+          saveLocalDraft();
+        } else if (local.content !== editorInput.value) {
+          editorInput.value = local.content;
+          draftBaseSha = local.baseSha || draftBaseSha;
+          setDraftStatus("local", "Local draft");
+          setEditorStatus("Recovered this device’s local draft. Cloud sync will resume when available.", "local");
+        }
       } else if (!local) {
         setEditorStatus("Edit the Markdown. Changes are saved as a draft while you type.");
       }
     }
+    if (editorOverlay.hidden || openGeneration !== editorOpenGeneration) return;
     setEditorValue(editorInput.value);
     editorInstance.focus();
     editorInstance.measure();
@@ -821,11 +1498,21 @@
     }
     if (editorInput && editorInput.value !== publishedMarkdown) {
       applyDraftToPage(editorInput.value);
-      if (draftState === "published" && !isDesktop) setDraftStatus("local", "Local draft · This browser");
+      if (draftState === "published" && !isDesktop) setDraftStatus("local", "Local draft");
     }
+    editorInstance?.escapeMode();
+    editorOpenGeneration += 1;
+    if (noteContent) noteContent.hidden = false;
+    if (noteEditButton) noteEditButton.hidden = false;
     editorOverlay.hidden = true;
     delete document.body.dataset.editMode;
-    setViMode(false);
+    noteEditButton?.focus({ preventScroll: true });
+  }
+
+  function toggleNoteEditing() {
+    if (!editorOverlay) return;
+    if (editorOverlay.hidden) void openEditor();
+    else closeEditor();
   }
 
   function showUsage() {
@@ -861,7 +1548,7 @@
   }
 
   paletteCommands = [
-    { id: "toggle-view", title: "Toggle reading / source view", detail: "Switch between the rendered note and Markdown source." },
+    { id: "toggle-editing", title: "Toggle note editing", detail: "Switch between the note and its Markdown source." },
     { id: "line-length", title: "Toggle readable line length", detail: "Change the note reading column width." },
     { id: "theme-amber", title: "Colour scheme: Default Amber", detail: "Warm amber phosphor." },
     { id: "theme-ibm", title: "Colour scheme: C:\\ IBM DOS", detail: "Cool blue monochrome phosphor." },
@@ -871,6 +1558,8 @@
     { id: "save-draft", title: "Save draft", detail: "Sync a cloud draft when configured; otherwise keep it in this browser." },
     { id: "save-close", title: "Save and close (:wq)", detail: "Request a GitHub commit if signed in as pascowl." },
     { id: "download", title: "Download Markdown", detail: "Export this note to a .md file." },
+    { id: "move-file", title: "Move current file to another folder", detail: "Move this Markdown file within Content/. Shortcut: Alt+M." },
+    { id: "delete-file", title: "Delete current file", detail: "Move this Markdown file to Trash; it is permanently removed after 14 days." },
   ];
 
   function renderPaletteCommands(filter = "") {
@@ -919,14 +1608,430 @@
     if (!commandPalette) return;
     commandPalette.hidden = true;
     if (editorOverlay && !editorOverlay.hidden) {
-      if (editorWorkspace?.dataset.view === "source") editorInstance?.focus();
-      else editorViewToggle?.focus();
+      editorInstance?.focus();
+    }
+  }
+
+  function closeMoveFileDialog() {
+    if (!moveFileDialog) return;
+    moveFileDialog.hidden = true;
+    if (editorOverlay && !editorOverlay.hidden) editorInstance?.focus();
+  }
+
+  function setMoveFileStatus(message) {
+    if (!moveFileStatus) return;
+    moveFileStatus.textContent = message;
+    moveFileStatus.hidden = !message;
+  }
+
+  async function openMoveFileDialog() {
+    if (!moveFileDialog || !editorOverlay || !editorInput || !sourcePath) {
+      showCommandMessage("This page has no movable Markdown source.");
+      return;
+    }
+    if (virtualEntry) {
+      showCommandMessage("Save this new dictionary entry to the repository before moving it.");
+      return;
+    }
+    if (editorOverlay.hidden) await openEditor();
+    if (editorOverlay.hidden) return;
+
+    moveFileCurrent.textContent = `Current file: ${sourcePath}`;
+    moveKind = "file";
+    moveFileForm.querySelector('input[name="move-kind"][value="file"]').checked = true;
+    const sourceFolder = sourcePath.slice(0, sourcePath.lastIndexOf("/"));
+    const canMoveFolder = sourcePath.endsWith("/_index.md") && sourceFolder !== "Content";
+    moveFileKind.hidden = !canMoveFolder;
+    moveFileDestination.value = "";
+    moveFileDestination.placeholder = "Choose a destination folder below";
+    moveFileForm.querySelector('button[type="submit"]').textContent = "Move file";
+    setMoveFileStatus("");
+    moveFileDialog.hidden = false;
+    void loadMoveTree();
+    moveFileDestination.focus();
+  }
+
+  function normalizeMoveFolder() {
+    let folder = moveFileDestination.value.trim().replace(/\\/gu, "/");
+    if (!folder) throw new Error("Choose a destination folder.");
+    if (folder.startsWith("Content/")) folder = folder.slice("Content/".length);
+    else if (folder === "Content") folder = "";
+    if (folder.startsWith("/") || folder.endsWith("/") || folder.includes("//")) {
+      throw new Error("Enter a folder path under Content/ without a leading or trailing slash.");
+    }
+    const segments = folder ? folder.split("/") : [];
+    if (segments.some((part) =>
+      !part || part === "." || part === ".." || !/^[\p{Letter}\p{Number}_. -]+$/u.test(part),
+    )) {
+      throw new Error("Folder names may contain letters, numbers, spaces, dots, underscores, and hyphens.");
+    }
+    return `Content/${folder ? `${folder}/` : ""}`.replace(/\/$/u, "");
+  }
+
+  function getMoveDestination() {
+    const parent = normalizeMoveFolder();
+    const kind = moveKind;
+    if (kind === "folder") {
+      const sourceFolder = sourcePath.slice(0, sourcePath.lastIndexOf("/"));
+      const folderName = sourceFolder.split("/").pop();
+      const destinationFolder = `${parent}/${folderName}`;
+      if (destinationFolder === sourceFolder || destinationFolder.startsWith(`${sourceFolder}/`)) {
+        throw new Error("A folder cannot be moved into itself or one of its subfolders.");
+      }
+      if (moveTreePaths.includes(destinationFolder)) {
+        throw new Error("A folder already exists at that destination.");
+      }
+      return { kind, targetPath: `${destinationFolder}/_index.md`, targetFolder: destinationFolder };
+    }
+
+    const filename = sourcePath.split("/").pop();
+    const targetPath = `${parent}/${filename}`;
+    if (targetPath === sourcePath) throw new Error("Choose a different destination folder.");
+    if (moveTreePaths.includes(targetPath)) throw new Error("A file already exists at that destination.");
+    return { kind, targetPath };
+  }
+
+  function isValidMoveFolder(path) {
+    const sourceFolder = sourcePath.slice(0, sourcePath.lastIndexOf("/"));
+    if (moveKind === "folder") {
+      const folderName = sourceFolder.split("/").pop();
+      const targetFolder = `${path}/${folderName}`;
+      return targetFolder !== sourceFolder &&
+        !targetFolder.startsWith(`${sourceFolder}/`) &&
+        !moveTreePaths.includes(targetFolder);
+    }
+    return `${path}/${sourcePath.split("/").pop()}` !== sourcePath &&
+      !moveTreePaths.includes(`${path}/${sourcePath.split("/").pop()}`);
+  }
+
+  function createMoveTree(paths) {
+    const rootNode = { name: "Content", path: "Content", folders: new Map(), files: [] };
+    for (const rawPath of paths) {
+      if (typeof rawPath !== "string" || !rawPath.startsWith("Content/")) continue;
+      const parts = rawPath.split("/");
+      const isFile = rawPath.toLocaleLowerCase().endsWith(".md");
+      const directoryParts = isFile ? parts.slice(1, -1) : parts.slice(1);
+      let node = rootNode;
+      let path = "Content";
+      for (const part of directoryParts) {
+        if (!/^[\p{Letter}\p{Number}_. -]+$/u.test(part) || part === "." || part === "..") break;
+        path += `/${part}`;
+        if (!node.folders.has(part)) {
+          node.folders.set(part, { name: part, path, folders: new Map(), files: [] });
+        }
+        node = node.folders.get(part);
+      }
+      if (isFile) node.files.push({ name: parts[parts.length - 1], path: rawPath });
+    }
+    return rootNode;
+  }
+
+  function renderMoveTree(paths) {
+    if (!moveFileTree) return;
+    const rootNode = createMoveTree(paths);
+    const rootList = document.createElement("ul");
+    rootList.setAttribute("role", "group");
+    const sourceFolder = sourcePath.slice(0, sourcePath.lastIndexOf("/"));
+
+    function appendFolder(node, parent, depth) {
+      const item = document.createElement("li");
+      item.setAttribute("role", "none");
+      const details = document.createElement("details");
+      details.className = "move-tree-folder";
+      details.open = node.path === "Content" || sourceFolder === node.path || sourceFolder.startsWith(`${node.path}/`);
+      const summary = document.createElement("summary");
+      const select = document.createElement("button");
+      select.className = "move-tree-select";
+      select.type = "button";
+      select.textContent = `${node.name}/`;
+      select.disabled = !isValidMoveFolder(node.path);
+      select.title = select.disabled
+        ? "This folder cannot be used as the destination."
+        : `Move to ${node.path}`;
+      select.setAttribute("aria-current", String(moveFileDestination.value ===
+        (node.path === "Content" ? "Content" : node.path.slice("Content/".length))));
+      select.style.setProperty("--tree-depth", String(depth));
+      select.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (select.disabled) return;
+        moveFileDestination.value = node.path === "Content" ? "Content" : node.path.slice("Content/".length);
+        renderMoveTree(moveTreePaths);
+        moveFileDestination.focus();
+      });
+      summary.append(select);
+      details.append(summary);
+
+      const children = document.createElement("ul");
+      children.setAttribute("role", "group");
+      for (const folder of [...node.folders.values()].sort((left, right) =>
+        left.name.localeCompare(right.name, undefined, { sensitivity: "base" }),
+      )) appendFolder(folder, children, depth + 1);
+      for (const file of node.files.sort((left, right) =>
+        left.name.localeCompare(right.name, undefined, { sensitivity: "base" }),
+      )) {
+        const fileItem = document.createElement("li");
+        fileItem.setAttribute("role", "none");
+        const fileLabel = document.createElement("span");
+        fileLabel.className = "move-tree-file";
+        fileLabel.setAttribute("role", "treeitem");
+        fileLabel.textContent = file.name;
+        if (file.path === sourcePath) fileLabel.setAttribute("aria-current", "true");
+        fileItem.append(fileLabel);
+        children.append(fileItem);
+      }
+      if (children.childElementCount) details.append(children);
+      item.append(details);
+      parent.append(item);
+    }
+
+    appendFolder(rootNode, rootList, 0);
+    moveFileTree.replaceChildren(rootList);
+  }
+
+  async function loadMoveTree() {
+    if (!moveFileTree) return;
+    moveFileTree.textContent = "Loading folders…";
+    try {
+      let paths;
+      if (isDesktop) {
+        paths = await desktopApi.invoke("list_content_paths");
+      } else if (apiBase && sessionId) {
+        const result = await apiRequest("/api/tree", { token: sessionId });
+        paths = result.paths;
+      } else {
+        const index = await getSearchIndex();
+        paths = [...index.map((item) => item.sourcePath).filter(Boolean), sourcePath];
+      }
+      if (!Array.isArray(paths)) throw new TypeError("The content folder list was invalid.");
+      moveTreePaths = [...new Set(["Content", ...paths])];
+      renderMoveTree(moveTreePaths);
+    } catch (error) {
+      console.error("Could not load the content folder tree:", error);
+      moveTreePaths = [sourcePath];
+      renderMoveTree(moveTreePaths);
+      setMoveFileStatus(`Could not load the live folder tree. You can enter a folder path manually. ${error.message}`);
+    }
+  }
+
+  function routeForMarkdownPath(path) {
+    let relative = path.slice("Content/".length)
+      .replace(/(?:^|\/)(?:_index|index)\.md$/u, "")
+      .replace(/\.md$/u, "");
+    relative = relative.replace(/^\/+|\/+$/gu, "").toLowerCase();
+    return `/${relative ? `${relative}/` : ""}`;
+  }
+
+  function rewriteMarkdownLinkTarget(target, sourcePathname, newSourcePathname, oldRoute, newRoute, isFolderMove) {
+    if (!target || target.startsWith("#") || target.startsWith("//") ||
+        /^[a-z][a-z0-9+.-]*:/iu.test(target)) return target;
+    try {
+      const oldTarget = new URL(target, `https://pascowl.local${routeForMarkdownPath(sourcePathname)}`);
+      let newPath = oldTarget.pathname;
+      const oldRouteWithoutSlash = oldRoute.replace(/\/$/u, "");
+      const targetMoved = newPath === oldRoute || newPath === oldRouteWithoutSlash ||
+        (isFolderMove && newPath.startsWith(oldRoute));
+      if (targetMoved) {
+        if (newPath === oldRouteWithoutSlash) newPath = newRoute.replace(/\/$/u, "");
+        else if (newPath.startsWith(oldRoute)) newPath = `${newRoute}${newPath.slice(oldRoute.length)}`;
+        return `${newPath}${oldTarget.search}${oldTarget.hash}`;
+      }
+      const sourceMoved = sourcePathname !== newSourcePathname;
+      if (sourceMoved && !target.startsWith("/")) {
+        return `${oldTarget.pathname}${oldTarget.search}${oldTarget.hash}`;
+      }
+      return target;
+    } catch {
+      return target;
+    }
+  }
+
+  function rewriteMarkdownLinks(content, sourcePathname, newSourcePathname, oldRoute, newRoute, isFolderMove) {
+    const rewrite = (target) =>
+      rewriteMarkdownLinkTarget(target, sourcePathname, newSourcePathname, oldRoute, newRoute, isFolderMove);
+    return content
+      .replace(/(\]\(\s*)(<?)([^\s)>]+)(>?)(\s*(?:["'][^)]*?)?\))/gu,
+        (match, prefix, open, target, close, suffix) => `${prefix}${open}${rewrite(target)}${close}${suffix}`)
+      .replace(/^(\s*\[[^\]]+\]:\s*)(<?)(\S+?)(>?)(\s*(?:"[^"]*"|'[^']*'|\([^)]*\))?\s*)$/gmu,
+        (match, prefix, open, target, close, suffix) => `${prefix}${open}${rewrite(target)}${close}${suffix}`)
+      .replace(/(\{\{<\s*(?:relref|ref)\s+["'])([^"']+)(["'][^>]*>\})/gu,
+        (match, prefix, target, suffix) => `${prefix}${rewrite(target)}${suffix}`)
+      .replace(/(\bhref=["'])([^"']+)(["'])/gu,
+        (match, prefix, target, suffix) => `${prefix}${rewrite(target)}${suffix}`);
+  }
+
+  function movePathMapping(destination) {
+    const sourceFolder = sourcePath.slice(0, sourcePath.lastIndexOf("/"));
+    if (destination.kind === "folder") {
+      return {
+        sourceFolder,
+        destinationFolder: destination.targetFolder,
+        oldRoute: routeForMarkdownPath(`${sourceFolder}/_index.md`),
+        newRoute: routeForMarkdownPath(destination.targetPath),
+      };
+    }
+    return {
+      sourceFolder: "",
+      destinationFolder: "",
+      oldRoute: routeForMarkdownPath(sourcePath),
+      newRoute: routeForMarkdownPath(destination.targetPath),
+    };
+  }
+
+  async function getDesktopLinkUpdates(destination) {
+    const mapping = movePathMapping(destination);
+    const updates = [];
+    for (const path of moveTreePaths.filter((item) => item.toLocaleLowerCase().endsWith(".md"))) {
+      const movedPath = destination.kind === "folder" && path.startsWith(`${mapping.sourceFolder}/`)
+        ? `${mapping.destinationFolder}${path.slice(mapping.sourceFolder.length)}`
+        : path === sourcePath && destination.kind === "file"
+          ? destination.targetPath
+          : path;
+      const content = path === sourcePath
+        ? editorInput.value
+        : await desktopApi.invoke("read_markdown", { path });
+      const rewritten = rewriteMarkdownLinks(
+        content, path, movedPath, mapping.oldRoute, mapping.newRoute, destination.kind === "folder",
+      );
+      if (rewritten !== content) updates.push({ path, content: rewritten });
+    }
+    return updates;
+  }
+
+  function updateLocationAfterMove(path) {
+    let relative = path.slice("Content/".length)
+      .replace(/(?:^|\/)(?:_index|index)\.md$/u, "")
+      .replace(/\.md$/u, "");
+    relative = relative.replace(/^\/+|\/+$/gu, "").toLowerCase();
+    const siteRoot = new URL(root.dataset.dictionaryPath, document.baseURI).pathname
+      .replace(/dictionary\/?$/u, "");
+    const pathname = `${siteRoot}${relative ? `${relative}/` : ""}`;
+    history.replaceState(null, "", `${pathname}${location.search}${location.hash}`);
+  }
+
+  function updateSourceAfterMove(destination, fileSha = "") {
+    const previousPath = sourcePath;
+    sourcePath = destination;
+    document.body.dataset.sourcePath = destination;
+    updateLocationAfterMove(destination);
+    if (fileSha) draftBaseSha = fileSha;
+    publishedMarkdown = editorInput.value;
+    if (isDesktop) {
+      draftState = "local";
+      setDraftStatus("local", "Moved · Local repository");
+      setEditorStatus(`Moved to ${destination}. Commit or push when ready.`, "local");
+      void updateDesktopGitStatus();
+    } else {
+      draftState = "pushed";
+      localStorage.removeItem(`pascowl:markdown-draft:${previousPath}`);
+      saveLocalDraft();
+      setDraftStatus("pushed", "Moved · GitHub Pages rebuilding");
+      setEditorStatus(`Moved to ${destination}. GitHub Pages is rebuilding.`, "pushed");
+    }
+  }
+
+  async function moveCurrentFile(destination) {
+    if (!isDesktop && !apiBase) {
+      throw new Error("File moves require the desktop app or a configured cloud editor. This browser-only draft cannot move a repository file.");
+    }
+    if (!isDesktop && !sessionId) {
+      throw new Error("Sign in with the repository owner's GitHub account before moving a file.");
+    }
+
+    const saved = await persistDraftNow();
+    if (isDesktop) {
+      const linkUpdates = await getDesktopLinkUpdates(destination);
+      const movedPath = destination.kind === "folder"
+        ? await desktopApi.invoke("move_markdown_folder", {
+          path: sourcePath,
+          destination: destination.targetFolder,
+          linkUpdates,
+        })
+        : await desktopApi.invoke("move_markdown_file", {
+          path: sourcePath,
+          destination: destination.targetPath,
+          linkUpdates,
+        });
+      moveCommitPaths = [...new Set([
+        ...moveCommitPaths,
+        ...(movedPath.affectedPaths || [movedPath.path]),
+      ])];
+      updateSourceAfterMove(movedPath.path);
+      return;
+    }
+    if (!saved || !draftToken) {
+      throw new Error("The current draft could not be synced. It is still saved in this browser; try again after sync succeeds.");
+    }
+    const result = await apiRequest("/api/move", {
+      method: "POST",
+      token: sessionId,
+      body: {
+        draftToken,
+        targetPath: destination.targetPath,
+        kind: destination.kind,
+      },
+    });
+    updateSourceAfterMove(result.path, result.fileSha);
+  }
+
+  async function deleteCurrentFile() {
+    if (!sourcePath || !editorInput || virtualEntry) {
+      setEditorStatus("This page does not have a saved Markdown file to move to Trash.", "error");
+      return;
+    }
+    if (!window.confirm(`Move ${sourcePath} to Trash? It will be permanently removed from the active branch after 14 days.`)) {
+      return;
+    }
+    if (!isDesktop && !apiBase) {
+      setEditorStatus("Moving a file to Trash requires the desktop app or a configured GitHub editor service. No file was changed.", "error");
+      return;
+    }
+    if (!isDesktop && !sessionId) {
+      setEditorStatus("Sign in with the repository owner's GitHub account before moving a file to Trash. No file was changed.", "error");
+      return;
+    }
+
+    try {
+      if (isDesktop) {
+        const saved = await persistDraftNow();
+        if (!saved) return;
+        const result = await desktopApi.invoke("trash_markdown_file", { path: sourcePath });
+        trashedCurrentFile = true;
+        publishedMarkdown = editorInput.value;
+        moveCommitPaths = [...new Set([...moveCommitPaths, sourcePath, result.destination])];
+        editorInstance?.setReadOnly(true);
+        setDraftStatus("committed", "Not pushed");
+        setEditorStatus("Moved to Trash locally. Click Commit note, then Push; GitHub purges it after 14 days have elapsed since the move.", "committed");
+        return;
+      }
+
+      const saved = await persistDraftNow();
+      if (!saved || !draftToken) {
+        setEditorStatus("The note could not be synced before moving to Trash. It remains unchanged.", "error");
+        return;
+      }
+      const result = await apiRequest("/api/trash", {
+        method: "POST",
+        token: sessionId,
+        body: { draftToken },
+      });
+      localStorage.removeItem(`pascowl:markdown-draft:${sourcePath}`);
+      localStorage.removeItem(`pascowl:markdown-draft:${draftToken}`);
+      setDraftToken("");
+      setEditorStatus(`Moved to Trash. GitHub commit: ${result.commitUrl || "complete"}. The file will be purged after 14 days.`, "pushed");
+      const sectionPath = sourcePath.startsWith("Content/Courses/")
+        ? root.dataset.coursesPath
+        : root.dataset.dictionaryPath;
+      window.setTimeout(() => location.assign(sectionPath), 1500);
+    } catch (error) {
+      console.error("Could not move the current Markdown file to Trash:", error);
+      setEditorStatus(`Could not move this note to Trash. ${error.message}`, "error");
     }
   }
 
   function runPaletteCommand(id) {
     closeCommandPalette();
-    if (id === "toggle-view") toggleEditorView();
+    if (id === "toggle-editing") toggleNoteEditing();
     else if (id === "line-length") {
       const readable = toggleReadableLineLength();
       const message = `Readable line length ${readable ? "enabled" : "disabled"}.`;
@@ -943,12 +2048,45 @@
     } else if (id === "save-draft") persistDraftNow();
     else if (id === "save-close") saveAndQuit();
     else if (id === "download") downloadMarkdown();
+    else if (id === "move-file") void openMoveFileDialog();
+    else if (id === "delete-file") void deleteCurrentFile();
   }
 
   commandPaletteInput?.addEventListener("input", () => {
     paletteSelection = 0;
     renderPaletteCommands(commandPaletteInput.value);
   });
+
+  moveFileForm?.querySelectorAll('input[name="move-kind"]').forEach((input) => {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      moveKind = input.value;
+      const submitButton = moveFileForm.querySelector('button[type="submit"]');
+      if (submitButton) submitButton.textContent = moveKind === "folder" ? "Move folder" : "Move file";
+      renderMoveTree(moveTreePaths);
+    });
+  });
+
+  moveFileForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = moveFileForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    try {
+      const destination = getMoveDestination();
+      setMoveFileStatus("Saving and moving file…");
+      await moveCurrentFile(destination);
+      closeMoveFileDialog();
+      showCommandMessage(destination.kind === "folder"
+        ? `Moved folder to ${destination.targetFolder}.`
+        : `Moved file to ${destination.targetPath}.`);
+    } catch (error) {
+      console.error("Could not move the Markdown file:", error);
+      setMoveFileStatus(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
+  moveFileCancel?.addEventListener("click", closeMoveFileDialog);
 
   async function saveAndQuit() {
     if (!editorOverlay || editorOverlay.hidden) {
@@ -959,12 +2097,15 @@
       await commitDesktopNote(true);
       return;
     }
-    if (!apiBase) {
-      setDraftStatus("local", "Local draft · This browser");
+    if (!apiBase || virtualEntry) {
+      setDraftStatus("local", "Local draft");
       saveLocalDraft();
       applyDraftToPage(editorInput.value);
       closeEditor();
-      showCommandMessage("Saved as a local draft in this browser. It is not on GitHub; use :download to export it.");
+      const message = virtualEntry
+        ? `Saved this new note in the browser only at ${sourcePath}. Use Create on GitHub or :download to add it to the repository.`
+        : "Saved as a local draft in this browser. It is not on GitHub; use :download to export it.";
+      showCommandMessage(message);
       return;
     }
     const synced = await persistDraftNow();
@@ -974,27 +2115,13 @@
     }
     if (!sessionId) {
       setEditorStatus("Draft synced. Sign in as pascowl to commit it.");
-      await beginGitHubLogin();
+      rememberGitHubCommit(true);
+      const started = await beginGitHubLogin();
+      if (!started) sessionStorage.removeItem(commitAfterAuthKey);
       return;
     }
     try {
-      const result = await apiRequest("/api/commit", {
-        method: "POST",
-        token: sessionId,
-        body: { draftToken },
-      });
-      const commitText = result.unchanged
-        ? "No changes to commit."
-        : `Saved to GitHub (${result.sha.slice(0, 7)}). The site will update after Pages deploys.`;
-      draftBaseSha = result.fileSha || draftBaseSha;
-      if (result.unchanged) {
-        setDraftStatus("published", "Published · GitHub");
-      } else {
-        publishedMarkdown = editorInput.value;
-        applyDraftToPage(editorInput.value);
-        setDraftStatus("pushed", "Saved to GitHub · Pages rebuilding");
-      }
-      saveLocalDraft();
+      const commitText = await commitWebDraft();
       showCommandMessage(`${commitText} Your recovery draft is kept.`);
       closeEditor();
     } catch (error) {
@@ -1012,8 +2139,66 @@
     }
   }
 
-  if (editorPrivacy && !apiBase && !isDesktop) {
-    editorPrivacy.textContent = "Drafts stay in this browser only until cloud sync is configured. Use :download to export a Markdown copy.";
+  async function commitWebDraft() {
+    const result = await apiRequest("/api/commit", {
+      method: "POST",
+      token: sessionId,
+      body: { draftToken },
+    });
+    const commitText = result.unchanged
+      ? "No changes to commit."
+      : `Saved to GitHub (${result.sha.slice(0, 7)}). The site will update after Pages deploys.`;
+    draftBaseSha = result.fileSha || draftBaseSha;
+    if (result.unchanged) {
+      setDraftStatus("published", "Published · GitHub");
+    } else {
+      publishedMarkdown = editorInput.value;
+      applyDraftToPage(editorInput.value);
+      setDraftStatus("pushed", "GitHub saved · Deploying");
+    }
+    saveLocalDraft();
+    return commitText;
+  }
+
+  async function saveToGitHub(closeAfterCommit = false) {
+    if (!apiBase || virtualEntry || !editorInput) return;
+    githubSaveBusy = true;
+    updateGitHubSaveButton();
+    try {
+      if (!sessionId) {
+        rememberGitHubCommit();
+        setEditorStatus("Syncing this draft before GitHub sign-in…", "cloud");
+        const started = await beginGitHubLogin();
+        if (!started) sessionStorage.removeItem(commitAfterAuthKey);
+        return;
+      }
+      const synced = await persistDraftNow();
+      if (!synced || !draftToken) {
+        setEditorStatus("Could not sync the draft, so no GitHub commit was attempted. The local copy is safe.", "error");
+        return;
+      }
+      const commitText = await commitWebDraft();
+      setEditorStatus(`${commitText} Your recovery draft is kept.`, draftState);
+      if (closeAfterCommit) closeEditor();
+    } catch (error) {
+      console.error("Could not save the note to GitHub:", error);
+      if (error.status === 401) {
+        sessionStorage.removeItem(sessionStorageKey);
+        sessionId = "";
+        setAuthState("signed-out", "Sign in with GitHub");
+        rememberGitHubCommit();
+        setEditorStatus("GitHub sign-in expired. Reconnect to commit this safely synced draft.", "cloud");
+        const started = await beginGitHubLogin();
+        if (!started) sessionStorage.removeItem(commitAfterAuthKey);
+      } else {
+        setDraftStatus("error", "Commit failed · Draft safe");
+        saveLocalDraft();
+        setEditorStatus(`GitHub did not save the note. Your draft is still safe. ${error.message}`, "error");
+      }
+    } finally {
+      githubSaveBusy = false;
+      updateGitHubSaveButton();
+    }
   }
 
   if (editorRuntime && editorHost && editorInput) {
@@ -1021,7 +2206,7 @@
       editorInstance = editorRuntime.createEditor(editorHost, editorInput.value, {
         onChange(content) {
           editorInput.value = content;
-          renderEditorPreview(content);
+          editorChangeRevision += 1;
           if (!suppressEditorChanges) scheduleDraftSync();
         },
         onModeChange(label, mode) {
@@ -1037,6 +2222,7 @@
         usage: showUsage,
         clearUsage,
         download: downloadMarkdown,
+        newNote: () => openNewNoteDialog(),
         colorscheme: applyThemeCommand,
         mode: applyModeCommand,
         readable() {
@@ -1045,37 +2231,52 @@
         },
         commands: openCommandPalette,
       });
-      renderEditorPreview(editorInput.value);
+      updateEditorTitle(editorInput.value);
     } catch (error) {
       console.error("Could not start the Markdown editor:", error);
       setEditorStatus("The Markdown editor could not start. Reload the page and check the browser console.");
     }
   }
 
+  const githubAuthResult = new URLSearchParams(location.search).get("github");
   finishAuthRedirect();
   draftToken = isDesktop ? "" : new URLSearchParams(location.hash.slice(1)).get("draft") || "";
   const savedDraft = isDesktop ? null : readLocalDraft("");
   if (savedDraft && editorInput) {
     editorInput.value = savedDraft.content;
     draftBaseSha = savedDraft.baseSha || "";
-    applyDraftToPage(savedDraft.content);
     const savedState = ["cloud", "pushed", "error", "local"].includes(savedDraft.syncState)
       ? savedDraft.syncState
       : "local";
-    if (savedState === "pushed" && savedDraft.content === publishedMarkdown) {
-      setDraftStatus("published", "Published · GitHub");
+    if (!virtualEntry && savedDraft.content === publishedMarkdown) {
+      setDraftStatus("pushed", "Pushed");
       saveLocalDraft();
     } else {
       const savedLabels = {
         cloud: "Cloud draft",
         pushed: "Saved to GitHub · Pages rebuilding",
         error: "Sync error · Local copy safe",
-        local: "Local draft · This browser",
+        local: "Local draft",
       };
       setDraftStatus(savedState, savedLabels[savedState]);
     }
   }
+  updateGitHubSaveButton();
   updateAuthStatus();
+  if (githubAuthResult) {
+    const pendingCommit = getPendingGitHubCommit();
+    sessionStorage.removeItem(commitAfterAuthKey);
+    if (githubAuthResult === "connected" && pendingCommit) {
+      window.setTimeout(async () => {
+        await openEditor(true);
+        if (editorOverlay && !editorOverlay.hidden) {
+          await saveToGitHub(pendingCommit.closeAfterCommit === true);
+        }
+      }, 0);
+    } else if (pendingCommit) {
+      showCommandMessage("GitHub sign-in did not finish. Your draft is still safe; reconnect and try saving again.");
+    }
+  }
 
   authControl?.addEventListener("click", () => {
     if (authControl.dataset.authState === "signed-in") signOut();
@@ -1083,45 +2284,20 @@
   });
 
   noteEditButton?.addEventListener("click", () => openEditor());
-  editorViewToggle?.addEventListener("click", toggleEditorView);
   readableToggle?.addEventListener("click", () => {
     const enabled = toggleReadableLineLength();
     const message = `Readable line length ${enabled ? "enabled" : "disabled"}.`;
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
   });
-  editorCommandForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const command = editorCommandInput.value.trim().toLocaleLowerCase();
-    editorCommandInput.value = "";
-    if (command === ":wq" || command === ":x") saveAndQuit();
-    else if (command === ":w") persistDraftNow();
-    else if (command === ":q") closeEditor();
-    else if (command === ":commit") {
-      if (isDesktop) commitDesktopNote();
-      else setEditorStatus("Local Git commits are available in the desktop app.");
-    } else if (command === ":push") {
-      if (isDesktop) pushDesktopChanges();
-      else setEditorStatus("Git push is available in the desktop app.");
-    }
-    else if (command === ":usage") showUsage();
-    else if (command === ":usage-clear") clearUsage();
-    else if (command === ":download") downloadMarkdown();
-    else if (command === ":commands" || command === ":palette") openCommandPalette();
-    else if (command === ":readable") {
-      const readable = toggleReadableLineLength();
-      setEditorStatus(`Readable line length ${readable ? "enabled" : "disabled"}.`);
-    } else if (command.startsWith(":colorscheme ") || command.startsWith(":theme ")) {
-      applyThemeCommand(command.replace(/^:(?:colorscheme|theme)\s+/u, ""));
-    } else {
-      setEditorStatus("Use :w, :wq, :q, :commit, :push, :colorscheme amber|ibm|green, :readable, :commands, :usage, or :download.");
-    }
-  });
-
   document.querySelector("#editor-close")?.addEventListener("click", closeEditor);
   editorMode?.addEventListener("click", () => editorInstance?.toggleMode());
   desktopCommitButton?.addEventListener("click", () => commitDesktopNote());
   desktopPushButton?.addEventListener("click", pushDesktopChanges);
+  githubSaveButton?.addEventListener("click", () => {
+    if (apiBase && !virtualEntry) void saveToGitHub();
+    else void openGitHubWebEditor();
+  });
   draftLinkButton?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(recoveryUrl());
@@ -1135,7 +2311,9 @@
   });
 
   const openLinkedNoteForEditing = new URL(location.href).searchParams.get("edit") === "1";
-  if (openLinkedNoteForEditing) {
+  if (virtualEntry) {
+    openEditor();
+  } else if (openLinkedNoteForEditing) {
     const target = new URL(location.href);
     target.searchParams.delete("edit");
     history.replaceState(null, "", `${target.pathname}${target.search}${target.hash}`);
@@ -1158,18 +2336,50 @@
     commandInput?.setAttribute("aria-expanded", "true");
   }
 
+  async function toggleZenMode() {
+    try {
+      if (isDesktop) {
+        const appWindow = window.__TAURI__?.window?.getCurrentWindow?.();
+        if (!appWindow) throw new Error("The desktop fullscreen API is unavailable.");
+        await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
+        return;
+      }
+
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.fullscreenEnabled) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        throw new Error("Fullscreen mode is not supported in this browser.");
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      showCommandMessage(`Could not toggle zen mode: ${message}`);
+    }
+  }
+
+  window.addEventListener("keydown", (event) => {
+    const hasAlt = event.altKey || event.getModifierState("Alt");
+    const isAltGraph = event.getModifierState("AltGraph");
+    const isZenShortcut = hasAlt && !isAltGraph && !event.ctrlKey && !event.metaKey &&
+      (event.code === "KeyZ" || event.key.toLocaleLowerCase() === "z");
+    if (!isZenShortcut) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    void toggleZenMode();
+  }, true);
+
   function applyModeCommand(value = "") {
     const requestedMode = value.trim().toLocaleLowerCase();
     const mode = requestedMode || (root.dataset.mode === "light" ? "dark" : "light");
     if (!setMode(mode)) {
-      const message = "Use :mode system, :mode light, or :mode dark.";
+      const message = "Use :mode light or :mode dark.";
       if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
       else showCommandMessage(message);
       return;
     }
-    const message = mode === "system"
-      ? `Following system colour preference (${root.dataset.mode} mode).`
-      : `${mode[0].toLocaleUpperCase()}${mode.slice(1)} mode enabled.`;
+    const message = `${mode[0].toLocaleUpperCase()}${mode.slice(1)} mode enabled.`;
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
   }
@@ -1193,7 +2403,7 @@
     };
     const themeName = schemes[normalized];
     if (!themeName) {
-      const message = "Use :colorscheme amber|ibm|green, or :mode system|light|dark.";
+      const message = "Use :colorscheme amber|ibm|green, or :mode light|dark.";
       if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
       else showCommandMessage(message);
       return;
@@ -1202,6 +2412,68 @@
     const message = `Colour scheme: ${themes[themeName].label}.`;
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
+  }
+
+  function openNewNoteDialog(initialTitle = "") {
+    if (!newNoteDialog || !newNoteCourseSelect || !newNoteName) {
+      showCommandMessage("New course notes can be created from the homepage or a course page.");
+      return;
+    }
+    const courseMatch = sourcePath.match(/^Content\/Courses\/([^/]+)\//u);
+    const preferredCourse = courseMatch ? `courses/${courseMatch[1]}/` : "";
+    newNoteCourseSelect.value = [...newNoteCourseSelect.options]
+      .find((option) => option.value.replace(/\/+$/u, "") === preferredCourse.replace(/\/+$/u, ""))?.value || "";
+    newNoteName.value = initialTitle;
+    newNoteStatus.hidden = true;
+    newNoteStatus.textContent = "";
+    newNoteDialog.hidden = false;
+    (newNoteCourseSelect.value ? newNoteName : newNoteCourseSelect).focus();
+  }
+
+  function closeNewNoteDialog() {
+    if (!newNoteDialog) return;
+    newNoteDialog.hidden = true;
+    if (editorOverlay && !editorOverlay.hidden) editorInstance?.focus();
+    else if (commandInput) commandInput.focus();
+    else noteEditButton?.focus();
+  }
+
+  async function createCourseNote(event) {
+    event.preventDefault();
+    const option = newNoteCourseSelect?.selectedOptions[0];
+    const title = newNoteName?.value.trim() || "";
+    if (!option?.value || !option.dataset.url || !title) {
+      newNoteStatus.textContent = "Choose a course and enter a note title.";
+      newNoteStatus.hidden = false;
+      return;
+    }
+    const slug = slugify(title);
+    if (!slug) {
+      newNoteStatus.textContent = "Enter a title containing at least one letter or number.";
+      newNoteStatus.hidden = false;
+      return;
+    }
+
+    const filePath = `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
+    const submitButton = newNoteForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    newNoteStatus.textContent = "Checking the course folder…";
+    newNoteStatus.hidden = false;
+    try {
+      const index = await getSearchIndex();
+      if (index.some((item) => item.sourcePath === filePath)) {
+        newNoteStatus.textContent = `A note already exists at ${filePath}.`;
+        return;
+      }
+      const target = new URL(option.dataset.url, document.baseURI);
+      target.searchParams.set("newNote", title);
+      window.location.assign(target.href);
+    } catch (error) {
+      console.error("Could not check the course folder before creating a note:", error);
+      newNoteStatus.textContent = `Could not verify the course folder. ${error.message}`;
+    } finally {
+      submitButton.disabled = false;
+    }
   }
 
   async function runCommand(value) {
@@ -1215,7 +2487,12 @@
 
     const command = query.toLocaleLowerCase();
     if (command === ":help" || command === "help") {
-      showCommandMessage("Search notes or use :courses, :dictionary, or :vi. Use :mode system|light|dark and :colorscheme amber|ibm|green. In the editor, Ctrl+E toggles reading/source and Ctrl+P opens commands.");
+      showCommandMessage("Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. Ctrl+O searches files; Ctrl+Shift+O searches all content. Use :vimium or :normal to toggle navigation. Other commands: :courses, :dictionary, :new/:n, :vi, :mode, :colorscheme; Alt+M moves the current file.");
+      return;
+    }
+    const newCommand = query.match(/^:(?:new|n)(?:\s+(.+))?$/iu);
+    if (newCommand) {
+      openNewNoteDialog(newCommand[1] || "");
       return;
     }
     const modeCommand = command.match(/^:mode(?:\s+(.+))?$/u);
@@ -1233,11 +2510,12 @@
       return;
     }
     if (command === ":colorscheme" || command === ":theme") {
-      showCommandMessage("Use :colorscheme amber|ibm|green, or :mode system|light|dark.");
+      showCommandMessage("Use :colorscheme amber|ibm|green, or :mode light|dark.");
       return;
     }
     if (command === ":commands" || command === ":palette") {
-      openCommandPalette();
+      if (commandPalette && commandPaletteInput) openCommandPalette();
+      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode light|dark, or :colorscheme amber|ibm|green.");
       return;
     }
     if (command === ":readable") {
@@ -1253,8 +2531,14 @@
       window.location.assign(new URL(root.dataset.dictionaryPath, document.baseURI));
       return;
     }
-    if (command === ":vi") {
-      openEditor();
+    const viCommand = query.match(/^:vi(?:\s+(.+))?$/iu);
+    if (viCommand) {
+      const isCourseIndex = /^Content\/Courses\/(?:[^/]+\/)?_index\.md$/u.test(sourcePath);
+      if (document.body.classList.contains("home-page") || !sourcePath || isCourseIndex) {
+        openNewNoteDialog(viCommand[1] || "");
+      } else {
+        openEditor();
+      }
       return;
     }
     if (command === ":wq" || command === ":x") {
@@ -1262,11 +2546,16 @@
       return;
     }
     if (command === ":w") {
-      persistDraftNow();
+      if (!editorOverlay || editorOverlay.hidden) {
+        showCommandMessage("Type :vi to create or open a note before saving.");
+      } else {
+        persistDraftNow();
+      }
       return;
     }
     if (command === ":q") {
-      closeEditor();
+      if (!editorOverlay || editorOverlay.hidden) showCommandMessage("No note editor is open.");
+      else closeEditor();
       return;
     }
     if (command === ":login") {
@@ -1279,11 +2568,20 @@
     }
     if (command === ":normal") {
       setViMode(false);
-      showCommandMessage("Vim-style navigation disabled.");
+      showCommandMessage("Vimium-style navigation disabled.");
+      return;
+    }
+    if (command === ":vimium") {
+      setViMode(true);
+      showCommandMessage("Vimium-style navigation enabled.");
       return;
     }
     if (command === ":write") {
-      persistDraftNow();
+      if (!editorOverlay || editorOverlay.hidden) {
+        showCommandMessage("Type :vi to create or open a note before saving.");
+      } else {
+        persistDraftNow();
+      }
       return;
     }
     if (command === ":usage") {
@@ -1300,14 +2598,17 @@
     }
 
     try {
+      setHomeQueryStatus("SCANNING");
       const index = await getSearchIndex();
       const matches = rankSearchResults(index, command).slice(0, 8);
 
       if (!matches.length) {
-        showCommandMessage(`No published notes found for “${query}”.`);
+        setHomeQueryStatus("NO MATCH");
+        showCommandMessage(`No matching pages found for “${query}”.`);
         return;
       }
 
+      setHomeQueryStatus(`${matches.length} MATCH${matches.length === 1 ? "" : "ES"}`);
       const list = document.createElement("ul");
       list.className = "terminal-results";
       for (const item of matches) {
@@ -1315,11 +2616,12 @@
         const link = document.createElement("a");
         link.className = "terminal-result";
         link.href = item.url;
+        preserveHomePlayback(link);
         const title = document.createElement("span");
         title.textContent = item.title;
-        const section = document.createElement("small");
-        section.textContent = item.section;
-        link.append(title, section);
+        link.append(title);
+        appendSearchSnippet(link, item, query);
+        link.append(createSearchResultMeta(item));
         row.append(link);
         list.append(row);
       }
@@ -1328,6 +2630,7 @@
       commandInput?.setAttribute("aria-expanded", "true");
     } catch (error) {
       console.error("Command search failed:", error);
+      setHomeQueryStatus("INDEX ERROR");
       showCommandMessage("Search is temporarily unavailable. Please try again.");
     }
   }
@@ -1337,9 +2640,14 @@
     event.preventDefault();
     const value = commandInput.value;
     commandInput.value = "";
+    commandForm.classList.remove("is-command");
     commandSuggestionRequest += 1;
     runCommand(value);
   });
+  newNoteForm?.addEventListener("submit", (event) => {
+    void createCourseNote(event);
+  });
+  newNoteCancel?.addEventListener("click", closeNewNoteDialog);
 
   function hideCommandSuggestions() {
     if (!commandOutput) return;
@@ -1348,12 +2656,19 @@
     commandInput?.setAttribute("aria-expanded", "false");
   }
 
-  function showCommandSuggestions(matches) {
+  function preserveHomePlayback(link) {
+    if (!homeVideoPlayer) return;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = "Opens in a new tab so the background video keeps playing";
+  }
+
+  function showCommandSuggestions(matches, query) {
     if (!commandOutput) return;
     if (!matches.length) {
       const message = document.createElement("p");
       message.className = "terminal-message";
-      message.textContent = "No matching notes.";
+      message.textContent = "No matching pages.";
       commandOutput.replaceChildren(message);
       commandOutput.hidden = false;
       commandInput?.setAttribute("aria-expanded", "true");
@@ -1363,19 +2678,23 @@
     const list = document.createElement("ul");
     list.className = "terminal-results";
     list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", "Note suggestions");
+    list.setAttribute("aria-label", "Search results");
     matches.slice(0, 8).forEach((item, index) => {
       const row = document.createElement("li");
       const link = document.createElement("a");
       link.className = "terminal-result";
       link.href = item.url;
+      preserveHomePlayback(link);
       link.setAttribute("role", "option");
       if (index === 0) link.dataset.bestMatch = "true";
       const title = document.createElement("span");
       title.textContent = item.title;
-      const section = document.createElement("small");
-      section.textContent = index === 0 ? `Best match · ${item.section}` : item.section;
-      link.append(title, section);
+      const sectionLabel = item.section
+        ? `${index === 0 ? "Best match · " : ""}${item.section}`
+        : index === 0 ? "Best match" : "";
+      link.append(title);
+      appendSearchSnippet(link, item, query);
+      link.append(createSearchResultMeta(item, sectionLabel));
       row.append(link);
       list.append(row);
     });
@@ -1387,17 +2706,24 @@
   commandInput?.addEventListener("input", async () => {
     const query = commandInput.value.trim();
     const request = ++commandSuggestionRequest;
-    if (!query || query.startsWith(":")) {
+    const commandMode = query.startsWith(":");
+    commandForm?.classList.toggle("is-command", commandMode);
+    if (!query || commandMode) {
+      setHomeQueryStatus(commandMode ? "COMMAND" : "IDLE");
       hideCommandSuggestions();
       return;
     }
+    setHomeQueryStatus("SCANNING");
     try {
       const index = await getSearchIndex();
       if (request !== commandSuggestionRequest) return;
-      showCommandSuggestions(rankSearchResults(index, query));
+      const matches = rankSearchResults(index, query);
+      setHomeQueryStatus(matches.length ? `${matches.length} MATCH${matches.length === 1 ? "" : "ES"}` : "NO MATCH");
+      showCommandSuggestions(matches, query);
     } catch (error) {
       if (request !== commandSuggestionRequest) return;
       console.error("Home search suggestions failed:", error);
+      setHomeQueryStatus("INDEX ERROR");
       showCommandMessage("Search suggestions are temporarily unavailable.");
     }
   });
@@ -1459,7 +2785,7 @@
     runCommand(command);
   });
 
-  function showResults(matches) {
+  function showResults(matches, query) {
     results.replaceChildren();
     for (const item of matches.slice(0, 8)) {
       const link = document.createElement("a");
@@ -1468,15 +2794,16 @@
       link.setAttribute("role", "option");
       const title = document.createElement("span");
       title.textContent = item.title;
-      const section = document.createElement("small");
-      section.textContent = item.section;
-      link.append(title, section);
+      link.append(title);
+      appendSearchSnippet(link, item, query);
+      link.append(createSearchResultMeta(item));
       results.append(link);
     }
     results.hidden = matches.length === 0;
   }
 
   search?.addEventListener("input", async () => {
+    const request = ++siteSearchRequest;
     const query = search.value.trim().toLocaleLowerCase();
     if (!query) {
       results.hidden = true;
@@ -1484,8 +2811,10 @@
     }
     try {
       const index = await getSearchIndex();
-      showResults(rankSearchResults(index, query));
+      if (request !== siteSearchRequest) return;
+      showResults(rankSearchResults(index, query), query);
     } catch (error) {
+      if (request !== siteSearchRequest) return;
       console.error("Search failed:", error);
       results.hidden = true;
     }
@@ -1499,19 +2828,340 @@
   function setViMode(enabled) {
     viMode = enabled;
     root.dataset.viMode = String(enabled);
-    status.textContent = enabled ? "vi mode" : "";
-    status.classList.toggle("is-visible", enabled);
+    if (!enabled) closeLinkHints(false);
+    if (!enabled && vimInputMode !== "normal") setVimInputMode("normal");
   }
 
-  function focusLinks(direction) {
-    const links = [...document.querySelectorAll("main a[href]")];
-    if (!links.length) return;
-    const current = links.indexOf(document.activeElement);
-    const next = current < 0
-      ? (direction > 0 ? 0 : links.length - 1)
-      : Math.max(0, Math.min(links.length - 1, current + direction));
-    links[next].focus();
+  function setVimInputMode(mode) {
+    const activeField = document.activeElement;
+    const isTextField = activeField instanceof HTMLTextAreaElement ||
+      activeField instanceof HTMLInputElement && activeField.type === "text";
+    if (isTextField && mode === "visual") {
+      vimSelectionAnchor = activeField.selectionStart ?? activeField.value.length;
+    } else if (isTextField && mode !== "visual" && activeField.selectionStart !== activeField.selectionEnd) {
+      const caret = mode === "insert" && vimInputMode === "visual"
+        ? activeField.selectionStart
+        : activeField.selectionDirection === "backward"
+          ? activeField.selectionStart
+          : activeField.selectionEnd;
+      activeField.setSelectionRange(caret, caret);
+      vimSelectionAnchor = null;
+    }
+    vimInputMode = mode;
+    root.dataset.vimMode = mode;
   }
+  setVimInputMode(vimInputMode);
+
+  function focusInsertField() {
+    const field = [commandInput, search].find((candidate) =>
+      candidate instanceof HTMLElement && !candidate.hidden && candidate.getClientRects().length > 0,
+    );
+    setVimInputMode("insert");
+    field?.focus({ preventScroll: true });
+  }
+
+  function moveTextFieldCaret(field, key, visual = false) {
+    const value = field.value;
+    const start = field.selectionStart ?? value.length;
+    const end = field.selectionEnd ?? start;
+    const direction = field.selectionDirection;
+    let position = direction === "backward" ? start : end;
+
+    if (key === "h" || key === "ArrowLeft") {
+      position = Math.max(0, position - 1);
+    } else if (key === "l" || key === "ArrowRight") {
+      position = Math.min(value.length, position + 1);
+    } else if (key === "w") {
+      while (position < value.length && !/\s/u.test(value[position])) position += 1;
+      while (position < value.length && /\s/u.test(value[position])) position += 1;
+    } else if (key === "b") {
+      position = Math.max(0, position - 1);
+      while (position > 0 && /\s/u.test(value[position])) position -= 1;
+      while (position > 0 && !/\s/u.test(value[position - 1])) position -= 1;
+    } else if (key === "0" || key === "Home") {
+      position = 0;
+    } else if (key === "$" || key === "End") {
+      position = value.length;
+    } else {
+      return false;
+    }
+
+    if (visual) {
+      if (vimSelectionAnchor === null) vimSelectionAnchor = start;
+      const selectionStart = Math.min(vimSelectionAnchor, position);
+      const selectionEnd = Math.max(vimSelectionAnchor, position);
+      field.setSelectionRange(selectionStart, selectionEnd,
+        vimSelectionAnchor <= position ? "forward" : "backward");
+    } else {
+      field.setSelectionRange(position, position);
+    }
+    return true;
+  }
+
+  function isHintTargetVisible(element) {
+    if (element.closest("[hidden], [aria-hidden=\"true\"], .command-palette, .vimium-hint-layer")) return false;
+    const style = window.getComputedStyle(element);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 &&
+      rect.bottom > 0 && rect.top < window.innerHeight &&
+      rect.right > 0 && rect.left < window.innerWidth;
+  }
+
+  function positionLinkHints() {
+    if (!linkHintState) return;
+    for (const hint of linkHintState.hints) {
+      const rect = hint.target.getBoundingClientRect();
+      const visible = isHintTargetVisible(hint.target) && hint.code.startsWith(linkHintState.prefix);
+      hint.badge.hidden = !visible;
+      if (!visible) continue;
+      hint.badge.style.left = `${Math.max(0, rect.left)}px`;
+      hint.badge.style.top = `${Math.max(0, rect.top)}px`;
+    }
+  }
+
+  function closeLinkHints(restoreFocus = true) {
+    if (!linkHintState) return;
+    const { layer, previousFocus } = linkHintState;
+    linkHintState = null;
+    layer.remove();
+    if (restoreFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }
+
+  function linkHintCode(index, count) {
+    const alphabet = "abcdefghijklmnopqrstuvwxyz";
+    const length = Math.max(1, Math.ceil(Math.log(count) / Math.log(alphabet.length)));
+    let remaining = index;
+    let code = "";
+    for (let position = 0; position < length; position += 1) {
+      code = alphabet[remaining % alphabet.length] + code;
+      remaining = Math.floor(remaining / alphabet.length);
+    }
+    return code;
+  }
+
+  function openLinkHints(openInNewTab) {
+    closeLinkHints(false);
+    const targets = [...document.querySelectorAll(
+      'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="button"]:not([aria-disabled="true"])',
+    )].filter(isHintTargetVisible);
+    if (!targets.length) {
+      showCommandMessage("No visible links or buttons to hint.");
+      return;
+    }
+
+    const layer = document.createElement("div");
+    layer.className = "vimium-hint-layer";
+    layer.setAttribute("role", "status");
+    layer.setAttribute("aria-label", "Link hints active. Type a label to activate, or press Escape to cancel.");
+    layer.tabIndex = -1;
+    const help = document.createElement("span");
+    help.className = "vimium-hint-help";
+    help.textContent = `Type a hint to ${openInNewTab ? "open in a new tab" : "follow"} · Esc cancels`;
+    layer.append(help);
+
+    const hints = targets.map((target, index) => {
+      const badge = document.createElement("span");
+      badge.className = "vimium-hint";
+      const code = linkHintCode(index, targets.length);
+      badge.textContent = code;
+      layer.append(badge);
+      return { target, badge, code };
+    });
+
+    document.body.append(layer);
+    linkHintState = { layer, hints, help, prefix: "", openInNewTab, previousFocus: document.activeElement };
+    positionLinkHints();
+    layer.focus({ preventScroll: true });
+  }
+
+  function activateLinkHint(hint) {
+    const openInNewTab = linkHintState.openInNewTab;
+    closeLinkHints(false);
+    if (openInNewTab && !isDesktop && hint.target instanceof HTMLAnchorElement) {
+      window.open(hint.target.href, "_blank", "noopener,noreferrer");
+    } else {
+      hint.target.click();
+    }
+  }
+
+  window.addEventListener("scroll", positionLinkHints, true);
+  window.addEventListener("resize", positionLinkHints);
+
+  function scrollPage(direction) {
+    window.scrollBy({
+      top: direction * Math.max(120, Math.round(window.innerHeight * 0.6)),
+      behavior: "smooth",
+    });
+  }
+
+  window.addEventListener("keydown", (event) => {
+    if (!linkHintState) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      closeLinkHints(false);
+      return;
+    }
+
+    if (event.key === "Escape") {
+      closeLinkHints();
+    } else if (event.key === "Backspace") {
+      linkHintState.prefix = linkHintState.prefix.slice(0, -1);
+      linkHintState.help.textContent = `Type a hint to ${linkHintState.openInNewTab ? "open in a new tab" : "follow"} · Esc cancels`;
+      positionLinkHints();
+    } else if (/^[a-z]$/iu.test(event.key)) {
+      linkHintState.prefix += event.key.toLocaleLowerCase();
+      const matches = linkHintState.hints.filter((hint) => hint.code.startsWith(linkHintState.prefix));
+      const exact = matches.find((hint) => hint.code === linkHintState.prefix);
+      if (exact) {
+        activateLinkHint(exact);
+      } else {
+        linkHintState.help.textContent = matches.length
+          ? `Hint: ${linkHintState.prefix} · Esc cancels`
+          : `No hint matches ${linkHintState.prefix} · Backspace to retry`;
+        positionLinkHints();
+      }
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
+  window.addEventListener("keydown", (event) => {
+    if (!linkHintState) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      closeLinkHints(false);
+      return;
+    }
+
+    if (event.key === "Escape") {
+      closeLinkHints();
+    } else if (event.key === "Backspace") {
+      linkHintState.prefix = linkHintState.prefix.slice(0, -1);
+      linkHintState.help.textContent = `Type a hint to ${linkHintState.openInNewTab ? "open in a new tab" : "follow"} · Esc cancels`;
+      positionLinkHints();
+    } else if (/^[a-z]$/iu.test(event.key)) {
+      linkHintState.prefix += event.key.toLocaleLowerCase();
+      const matches = linkHintState.hints.filter((hint) => hint.code.startsWith(linkHintState.prefix));
+      const exact = matches.find((hint) => hint.code === linkHintState.prefix);
+      if (exact) {
+        activateLinkHint(exact);
+      } else {
+        linkHintState.help.textContent = matches.length
+          ? `Hint: ${linkHintState.prefix} · Esc cancels`
+          : `No hint matches ${linkHintState.prefix} · Backspace to retry`;
+        positionLinkHints();
+      }
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
+  window.addEventListener("keydown", (event) => {
+    const hasAlt = event.altKey || event.getModifierState("Alt");
+    const isAltGraph = event.getModifierState("AltGraph");
+    const isMoveShortcut = hasAlt && !isAltGraph && !event.ctrlKey && !event.metaKey &&
+      (event.code === "KeyM" || event.key.toLocaleLowerCase() === "m");
+    if (!isMoveShortcut || !editorOverlay || !moveFileDialog ||
+        (commandPalette && !commandPalette.hidden) || !moveFileDialog.hidden ||
+        (newNoteDialog && !newNoteDialog.hidden)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    void openMoveFileDialog();
+  }, true);
+
+  document.addEventListener("keydown", (event) => {
+    if (!editorOverlay || !(event.ctrlKey || event.metaKey) || event.altKey ||
+        event.key.toLocaleLowerCase() !== "e") return;
+    if ((commandPalette && !commandPalette.hidden) || (moveFileDialog && !moveFileDialog.hidden) ||
+        (newNoteDialog && !newNoteDialog.hidden)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    toggleNoteEditing();
+  }, true);
+
+  document.addEventListener("keydown", (event) => {
+    if (commandPalette && !commandPalette.hidden) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "p") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (newNoteDialog && !newNoteDialog.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeNewNoteDialog();
+      }
+      return;
+    }
+    if (moveFileDialog && !moveFileDialog.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeMoveFileDialog();
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "p") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "p" && commandPalette) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openCommandPalette();
+      return;
+    }
+    const editorIsOpen = editorOverlay && !editorOverlay.hidden;
+    if (editorIsOpen && event.ctrlKey &&
+        (event.key === "[" || event.code === "BracketLeft") &&
+        editorHost?.contains(event.target) && editorInstance) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const selectedText = editorInstance.getSelectedText().trim();
+      if (selectedText) {
+        showCambridgeLookup(selectedText, editorInstance.getSelectionBounds(), true);
+      } else if (editorInstance.getMode() !== "normal") {
+        editorInstance.escapeMode();
+        editorInstance.focus();
+      }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "o") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setSearchMode(event.shiftKey ? "omni" : "files");
+      commandSuggestionRequest += 1;
+      siteSearchRequest += 1;
+      hideCommandSuggestions();
+      if (results) results.hidden = true;
+      const field = commandInput || search;
+      if (field) field.value = "";
+      field?.focus();
+      return;
+    }
+    if (event.key !== "Escape" || !editorOverlay || editorOverlay.hidden) return;
+    if (commandPalette && !commandPalette.hidden) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (editorInstance && editorInstance.getMode() !== "normal") {
+      editorInstance?.escapeMode();
+      editorInstance?.focus();
+      return;
+    }
+    closeEditor();
+  }, true);
 
   document.addEventListener("keydown", (event) => {
     const target = event.target;
@@ -1537,13 +3187,12 @@
     }
 
     const editorIsOpen = editorOverlay && !editorOverlay.hidden;
-    const editorInNormalMode = editorMode?.dataset.mode === "normal";
     if (event.altKey && (event.key === "Enter" || event.key === "ArrowRight")) {
       const focusedLink = target instanceof Element ? target.closest("a.wiki-link") : null;
       if (focusedLink) {
         event.preventDefault();
         event.stopPropagation();
-        openWikiLinkEditor(focusedLink);
+        openWikiLink(focusedLink);
         return;
       }
       if (editorIsOpen && editorHost?.contains(target)) {
@@ -1551,7 +3200,7 @@
         if (term) {
           event.preventDefault();
           event.stopPropagation();
-          void openDictionaryEntryEditor(term);
+          openDictionaryEntry(term);
           return;
         }
       }
@@ -1565,20 +3214,6 @@
       setEditorStatus(word ? `Internal link created: [[${word}]].` : "Select a word or place the cursor in one to create a link.");
       return;
     }
-    if (editorIsOpen && editorInNormalMode && (event.ctrlKey || event.metaKey) &&
-        event.key.toLocaleLowerCase() === "e") {
-      event.preventDefault();
-      event.stopPropagation();
-      toggleEditorView();
-      return;
-    }
-    if (editorIsOpen && editorInNormalMode && (event.ctrlKey || event.metaKey) &&
-        event.key.toLocaleLowerCase() === "p") {
-      event.preventDefault();
-      event.stopPropagation();
-      openCommandPalette();
-      return;
-    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "s" &&
         editorIsOpen && editorOverlay.contains(target)) {
       event.preventDefault();
@@ -1586,16 +3221,93 @@
       persistDraftNow();
       return;
     }
-    if (editing || event.ctrlKey || event.metaKey || event.altKey) return;
-
-    if (event.key === "Escape" && viMode) {
-      setViMode(false);
+    const editorHasFocus = editorIsOpen && editorHost?.contains(target);
+    const homeEscape = document.body.classList.contains("home-page") && !editorHasFocus &&
+      (event.key === "Escape" ||
+        event.ctrlKey && (event.key === "[" || event.code === "BracketLeft"));
+    if (homeEscape) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setVimInputMode("normal");
       lastKeys = "";
+      return;
+    }
+    if (event.key === "Escape" && vimInputMode !== "normal") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setVimInputMode("normal");
+      lastKeys = "";
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (viMode && vimInputMode === "normal" && (event.key === "f" || event.key === "F")) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openLinkHints(event.key === "F");
+      return;
+    }
+
+    if (editorHasFocus) return;
+    if (vimInputMode === "insert") return;
+    if (!viMode) return;
+
+    const isTextField = target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLInputElement && target.type === "text";
+    if (vimInputMode === "visual") {
+      if (isTextField && moveTextFieldCaret(target, event.key, true)) {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "v") {
+        event.preventDefault();
+        setVimInputMode("normal");
+        return;
+      }
+      if (editing) event.preventDefault();
+      return;
+    }
+
+    if (event.key === "i") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      focusInsertField();
+      lastKeys = "";
+      return;
+    }
+    if (event.key === "v") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setVimInputMode("visual");
+      lastKeys = "";
+      return;
+    }
+
+    if (event.key === "u" || event.key === "d") {
+      event.preventDefault();
+      scrollPage(event.key === "d" ? 1 : -1);
+      return;
+    }
+    if (isTextField && moveTextFieldCaret(target, event.key)) {
+      event.preventDefault();
       return;
     }
 
     if (event.key.length === 1) {
       lastKeys = (lastKeys + event.key).slice(-8);
+      if (lastKeys.endsWith("gi")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        focusInsertField();
+        lastKeys = "";
+        return;
+      }
+      if (lastKeys.endsWith("gg")) {
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        lastKeys = "";
+        return;
+      }
       if (lastKeys.endsWith(":vi")) {
         event.preventDefault();
         openEditor();
@@ -1622,29 +3334,44 @@
       }
     }
 
-    if (!viMode) return;
+    if (event.key === "g") {
+      event.preventDefault();
+      return;
+    }
+
     if (event.key === "/") {
       event.preventDefault();
-      search?.focus();
+      setSearchMode("files");
+      focusInsertField();
     } else if (event.key === "j") {
       event.preventDefault();
-      focusLinks(1);
+      scrollPage(1);
     } else if (event.key === "k") {
       event.preventDefault();
-      focusLinks(-1);
-    } else if (event.key === "h") {
+      scrollPage(-1);
+    } else if (event.key === "H") {
       event.preventDefault();
-      focusLinks(-1);
-    } else if (event.key === "l") {
+      window.history.back();
+    } else if (event.key === "L") {
       event.preventDefault();
-      focusLinks(1);
+      window.history.forward();
+    } else if (event.key === "f" || event.key === "F") {
+      event.preventDefault();
+      openLinkHints(event.key === "F");
     } else if (event.key === "G") {
       event.preventDefault();
       window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-    } else if (lastKeys.endsWith("gg")) {
+    }
+    if (editing && (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter")) {
       event.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      lastKeys = "";
     }
   }, true);
+
+  document.addEventListener("focusin", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && target.type !== "hidden" ||
+        target instanceof HTMLTextAreaElement) {
+      setVimInputMode("insert");
+    }
+  });
 })();

@@ -1,28 +1,36 @@
 {{ define "main" }}
   <article class="note-page">
-    <a class="back-link" href="{{ .Parent.RelPermalink }}">← {{ .Parent.Title }}</a>
     <header class="note-header">
       <div class="note-header-top">
-        <p class="eyebrow">{{ if eq .Section "dictionary" }}{{ .Params.kind | default "Dictionary entry" }}{{ else }}Course note{{ end }}</p>
         <div class="note-actions">
-          <span class="sync-status" id="note-sync-status" data-state="published">Published · GitHub</span>
           <button class="note-edit-button" id="note-edit-button" type="button">Edit note</button>
+          {{ with .GitInfo }}
+            {{ $commitDate := .CommitDate.Format "2 Jan 2006, 15:04 -07:00" }}
+            <a class="sync-status last-commit-status" data-state="pushed" href="https://github.com/pascowl/pascowl.com/blob/gh-pages/Content/{{ replace $.File.Path "\\" "/" }}" target="_blank" rel="noopener noreferrer" title="{{ .Subject }}" aria-label="Last commit {{ $commitDate }}">
+              Last commit · {{ $commitDate }}
+            </a>
+            <span class="sync-status" id="note-commit-status" data-has-commit="true" data-state="uncommitted" hidden>Not committed</span>
+          {{ else }}
+            <span class="sync-status" id="note-commit-status" data-has-commit="false" data-state="uncommitted" hidden>Not committed</span>
+          {{ end }}
         </div>
       </div>
       <h1>{{ .Title }}</h1>
+      <p class="note-file-path" id="note-file-path">Content/{{ replace .File.Path "\\" "/" }}</p>
       {{ if eq .Section "courses" }}
-        {{ $course := .Params.course | default .Parent.Title }}
-        {{ $lecturer := .Params.lecturer | default .Parent.Params.lecturer }}
-        <dl class="note-meta">
-          {{ with $course }}<div><dt>Course</dt><dd>{{ . }}</dd></div>{{ end }}
-          {{ with .Params.note_type }}<div><dt>Note type</dt><dd>{{ . }}</dd></div>{{ end }}
-          {{ with $lecturer }}<div><dt>Lecturer</dt><dd>{{ . }}</dd></div>{{ end }}
-          {{ with .Params.date }}<div><dt>Date</dt><dd>{{ .Format "2 January 2006" }}</dd></div>{{ end }}
-          {{ with .Params.source }}<div><dt>Source</dt><dd>{{ . }}</dd></div>{{ end }}
-          {{ with .Params.tags }}<div><dt>Tags</dt><dd>{{ delimit . ", " }}</dd></div>{{ end }}
-        </dl>
+        {{ $period := .Params.period | default .Parent.Params.period }}
+        {{ if or .Params.note_type .Params.date .Params.source .Params.tags $period }}
+          <dl class="note-meta">
+            {{ with .Params.note_type }}<div><dt>Note type</dt><dd>{{ . }}</dd></div>{{ end }}
+            {{ with .Params.date }}<div><dt>Date</dt><dd>{{ .Format "2 January 2006" }}</dd></div>{{ end }}
+            {{ with $period }}<div><dt>Period</dt><dd>{{ . }}</dd></div>{{ end }}
+            {{ with .Params.source }}<div><dt>Source</dt><dd>{{ . }}</dd></div>{{ end }}
+            {{ with .Params.tags }}<div><dt>Tags</dt><dd>{{ delimit . ", " }}</dd></div>{{ end }}
+          </dl>
+        {{ end }}
       {{ end }}
     </header>
+    {{ partial "editor.html" . }}
     <div class="note-content">
       {{ .Content }}
     </div>

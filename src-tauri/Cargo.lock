@@ -1727,6 +1727,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "jpr"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2276,15 +2285,6 @@ dependencies = [
  "redox_syscall",
  "smallvec",
  "windows-link",
-]
-
-[[package]]
-name = "pascowl-notes"
-version = "0.1.0"
-dependencies = [
- "serde",
- "tauri",
- "tauri-build",
 ]
 
 [[package]]

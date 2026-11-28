@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { syncDictionary } from "./dictionary-sync.mjs";
 
-test("creates glossary stubs for new wikilinks and preserves existing entries", async () => {
+test("creates empty dictionary pages for new wikilinks and preserves existing entries", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "pascowl-dictionary-"));
   const course = path.join(root, "courses", "literature");
   const dictionary = path.join(root, "dictionary");
@@ -24,6 +24,7 @@ test("creates glossary stubs for new wikilinks and preserves existing entries", 
     const phrase = await readFile(path.join(dictionary, "take-for-granted.md"), "utf8");
     assert.match(phrase, /title: "take for granted"/u);
     assert.match(phrase, /kind: "phrase"/u);
+    assert.equal(phrase.trimEnd().split("\n").at(-1), "---");
     assert.equal(await syncDictionary(root), 0);
   } finally {
     await rm(root, { recursive: true, force: true });

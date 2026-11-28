@@ -1,5 +1,9 @@
 import { markdown } from "@codemirror/lang-markdown";
-import { basicSetup, EditorView } from "codemirror";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
+import { minimalSetup } from "codemirror";
+import { EditorView, highlightActiveLineGutter, lineNumbers } from "@codemirror/view";
+import { tags } from "@lezer/highlight";
 import { getCM, Vim, vim } from "@replit/codemirror-vim";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
@@ -14,11 +18,22 @@ const literalArgumentKeys = new Set(["f", "F", "t", "T", "r", "m"]);
 const usageStorageKey = "pascowl:vim-key-usage";
 let exActions = {};
 let ignoreLiteralArgument = false;
+const markdownHighlightStyle = HighlightStyle.define([
+  { tag: tags.contentSeparator, color: "var(--accent-warm)", fontWeight: "700" },
+  { tag: tags.processingInstruction, color: "var(--accent-warm)", fontWeight: "700" },
+  { tag: tags.heading, color: "var(--accent-warm)", fontWeight: "700" },
+  { tag: tags.strong, color: "var(--accent-warm)", fontWeight: "700" },
+  { tag: tags.link, color: "var(--type-pages)", textDecoration: "underline" },
+  { tag: tags.url, color: "var(--muted)" },
+  { tag: tags.monospace, color: "var(--type-notes)" },
+]);
 
 Vim.defineEx("write", "w", () => exActions.write?.());
 Vim.defineEx("wq", "wq", () => exActions.writeQuit?.());
 Vim.defineEx("x", "x", () => exActions.writeQuit?.());
 Vim.defineEx("quit", "q", () => exActions.quit?.());
+Vim.defineEx("new", "n", () => exActions.newNote?.());
+Vim.defineEx("vi", "vi", () => exActions.newNote?.());
 Vim.defineEx("usage", "usage", () => exActions.usage?.());
 Vim.defineEx("cu", "cu", () => exActions.clearUsage?.());
 Vim.defineEx("download", "download", () => exActions.download?.());
@@ -26,6 +41,17 @@ Vim.defineEx("colorscheme", "colo", (_cm, params) => exActions.colorscheme?.(par
 Vim.defineEx("mode", "mode", (_cm, params) => exActions.mode?.(params.argString));
 Vim.defineEx("readable", "readable", () => exActions.readable?.());
 Vim.defineEx("commands", "commands", () => exActions.commands?.());
+Vim.defineAction("middleScreen", (cm) => {
+  const view = cm.cm6;
+  const scroller = view?.scrollDOM;
+  if (!view || !scroller) return;
+  const middleHeight = scroller.scrollTop + scroller.clientHeight / 2;
+  const block = view.lineBlockAtHeight(middleHeight);
+  const position = cm.posFromIndex(block.from);
+  const current = cm.getCursor();
+  cm.setCursor(position.line, Math.min(current.ch, cm.getLine(position.line).length));
+});
+Vim.mapCommand("gm", "action", "middleScreen", {}, { context: "normal" });
 
 function readUsage() {
   try {
@@ -60,17 +86,29 @@ function recordKey(key, insertMode, onUsage) {
 }
 
 function modeLabel(mode = "normal") {
-  return `--${String(mode).toUpperCase()}--`;
+  return String(mode).toUpperCase();
 }
 
 function createEditor(host, source, callbacks) {
   exActions = callbacks;
+  let blockSelection = null;
+  const editable = new Compartment();
   const view = new EditorView({
     doc: source,
     extensions: [
       vim(),
-      basicSetup,
+      minimalSetup,
+      editable.of([EditorState.readOnly.of(false), EditorView.editable.of(true)]),
+      lineNumbers({
+        formatNumber(lineNumber, state) {
+          const currentLine = state.doc.lineAt(state.selection.main.head).number;
+          return String(lineNumber === currentLine ? lineNumber : Math.abs(lineNumber - currentLine));
+        },
+      }),
+      EditorState.allowMultipleSelections.of(true),
+      highlightActiveLineGutter(),
       markdown(),
+      syntaxHighlighting(markdownHighlightStyle),
       EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) callbacks.onChange(update.state.doc.toString());
@@ -79,21 +117,137 @@ function createEditor(host, source, callbacks) {
     parent: host,
   });
   const cm = getCM(view);
+  function updateBlockSelection() {
+    if (!blockSelection) return;
+    const top = Math.min(blockSelection.anchor.line, blockSelection.head.line);
+    const bottom = Math.max(blockSelection.anchor.line, blockSelection.head.line);
+    const left = Math.min(blockSelection.anchor.ch, blockSelection.head.ch);
+    const right = Math.max(blockSelection.anchor.ch, blockSelection.head.ch) + 1;
+    const ranges = [];
+    for (let lineNumber = top; lineNumber <= bottom; lineNumber += 1) {
+      const line = view.state.doc.line(lineNumber + 1);
+      const from = line.from + Math.min(left, line.length);
+      const to = line.from + Math.min(right, line.length);
+      ranges.push(EditorSelection.range(from, to));
+    }
+    view.dispatch({ selection: EditorSelection.create(ranges, ranges.length - 1) });
+  }
+
+  function exitBlockSelection() {
+    if (!blockSelection) return false;
+    const head = blockSelection.head;
+    blockSelection = null;
+    const line = view.state.doc.line(head.line + 1);
+    const position = line.from + Math.min(head.ch, line.length);
+    view.dispatch({ selection: EditorSelection.cursor(position) });
+    callbacks.onModeChange?.("NORMAL", "normal");
+    return true;
+  }
+
+  function moveBlockSelection(key) {
+    if (!blockSelection) return false;
+    const { head } = blockSelection;
+    const lineCount = view.state.doc.lines;
+    const currentLine = view.state.doc.line(head.line + 1);
+    if (key === "h" || key === "ArrowLeft") head.ch = Math.max(0, head.ch - 1);
+    else if (key === "l" || key === "ArrowRight") head.ch = Math.min(currentLine.length, head.ch + 1);
+    else if (key === "0" || key === "Home") head.ch = 0;
+    else if (key === "$" || key === "End") head.ch = currentLine.length;
+    else if (key === "j" || key === "ArrowDown") head.line = Math.min(lineCount - 1, head.line + 1);
+    else if (key === "k" || key === "ArrowUp") head.line = Math.max(0, head.line - 1);
+    else return false;
+    const nextLine = view.state.doc.line(head.line + 1);
+    head.ch = Math.min(head.ch, nextLine.length);
+    updateBlockSelection();
+    return true;
+  }
+
+  view.dom.addEventListener("keydown", (event) => {
+    const vimState = cm.state.vim;
+    if (vimState?.insertMode) return;
+    if (event.ctrlKey && !event.metaKey && event.key.toLocaleLowerCase() === "v") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (blockSelection) {
+        exitBlockSelection();
+        return;
+      }
+      if (vimState?.visualMode) Vim.handleKey(cm, "<Esc>");
+      const cursor = cm.getCursor();
+      const line = view.state.doc.line(cursor.line + 1);
+      const position = { line: cursor.line, ch: Math.min(cursor.ch, line.length) };
+      blockSelection = { anchor: { ...position }, head: { ...position } };
+      updateBlockSelection();
+      callbacks.onModeChange?.("VISUAL BLOCK", "visual");
+      view.focus();
+      return;
+    }
+    if (blockSelection && (event.key === "Escape" || (event.ctrlKey && event.key === "["))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      exitBlockSelection();
+      return;
+    }
+    if (blockSelection && !event.ctrlKey && !event.metaKey && !event.altKey && moveBlockSelection(event.key)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
   cm.on("vim-mode-change", (event) => {
-    const mode = String(event.mode || "normal").toLocaleLowerCase();
-    callbacks.onModeChange?.(modeLabel(mode), mode);
+    const candidate = typeof event.mode === "string" ? event.mode.toLocaleLowerCase() : "normal";
+    const mode = ["normal", "insert", "visual"].includes(candidate) ? candidate : "normal";
+    if (!blockSelection) callbacks.onModeChange?.(modeLabel(mode), mode);
   });
   cm.on("vim-keypress", (key) => recordKey(key, cm.state.vim?.insertMode, callbacks.onUsage));
 
+  function escapeMode() {
+    if (exitBlockSelection()) return;
+    const state = cm.state.vim;
+    if (state?.insertMode || state?.visualMode) Vim.handleKey(cm, "<Esc>");
+  }
+
   return {
     getValue: () => view.state.doc.toString(),
+    getSelectedText() {
+      const selected = view.state.selection.main;
+      return selected.empty ? "" : view.state.sliceDoc(selected.from, selected.to);
+    },
+    getSelectionBounds() {
+      const selected = view.state.selection.main;
+      if (selected.empty) return null;
+      const from = view.coordsAtPos(selected.from);
+      const to = view.coordsAtPos(selected.to);
+      if (!from || !to) return null;
+      const left = Math.min(from.left, to.left);
+      const right = Math.max(from.right, to.right);
+      const top = Math.min(from.top, to.top);
+      const bottom = Math.max(from.bottom, to.bottom);
+      return { left, right, top, bottom, width: right - left, height: bottom - top };
+    },
+    getMode() {
+      if (blockSelection) return "visual-block";
+      const state = cm.state.vim;
+      if (state?.insertMode) return "insert";
+      if (state?.visualMode) return "visual";
+      return "normal";
+    },
     setValue(value) {
+      blockSelection = null;
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: value },
       });
     },
     focus: () => view.focus(),
     measure: () => view.requestMeasure(),
+    setReadOnly(readOnly) {
+      view.dispatch({
+        effects: editable.reconfigure([
+          EditorState.readOnly.of(readOnly),
+          EditorView.editable.of(!readOnly),
+        ]),
+      });
+    },
     wrapSelectionAsWikiLink() {
       const selected = view.state.selection.main;
       let from = selected.from;
@@ -142,13 +296,15 @@ function createEditor(host, source, callbacks) {
       }
       return "";
     },
+    escapeMode,
     toggleMode() {
-      const state = cm.state.vim;
-      if (state?.insertMode) Vim.handleKey(cm, "<Esc>");
-      else {
-        if (state?.visualMode) Vim.handleKey(cm, "<Esc>");
-        Vim.handleKey(cm, "i");
+      if (exitBlockSelection()) {
+        view.focus();
+        return;
       }
+      const state = cm.state.vim;
+      if (state?.insertMode || state?.visualMode) escapeMode();
+      else Vim.handleKey(cm, "i");
       view.focus();
     },
   };

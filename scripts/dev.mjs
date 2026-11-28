@@ -6,8 +6,8 @@ import { build as bundleEditor } from "esbuild";
 import { syncDictionary } from "./dictionary-sync.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const contentRoot = path.join(projectRoot, "content");
-const watchPaths = ["content", "themes", "static", "archetypes", "."];
+const contentRoot = path.join(projectRoot, "Content");
+const watchPaths = ["Content", "themes", "static", "archetypes", "."];
 let rebuildTimer;
 let isBuilding = false;
 let rebuildAgain = false;

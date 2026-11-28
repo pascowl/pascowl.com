@@ -1,9 +1,11 @@
+contentDir = "Content"
 baseURL = "https://pascowl.com/"
 locale = "en-GB"
 title = "Pascowl"
 theme = "transparent"
 enableRobotsTXT = true
 disableKinds = ["taxonomy", "term"]
+enableGitInfo = true
 
 [outputs]
   home = ["HTML", "JSON"]
@@ -15,7 +17,7 @@ disableKinds = ["taxonomy", "term"]
 [menu]
   [[menu.main]]
     name = "Courses"
-    pageRef = "/courses"
+    pageRef = "/Courses"
     weight = 10
   [[menu.main]]
     name = "Dictionary"

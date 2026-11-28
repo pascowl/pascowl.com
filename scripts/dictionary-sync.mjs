@@ -65,19 +65,13 @@ export async function syncDictionary(contentRoot) {
       'source: "Cambridge Dictionary"',
       "---",
       "",
-      "## Meaning",
-      "",
-      "## Lexical chunks",
-      "",
-      "## Examples",
-      "",
     ].join("\n");
 
     try {
       await writeFile(file, content, { flag: "wx" });
       existingSlugs.add(slug);
       created += 1;
-      console.log(`Created dictionary entry: content/dictionary/${slug}.md`);
+      console.log(`Created dictionary entry: Content/dictionary/${slug}.md`);
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
       existingSlugs.add(slug);
@@ -88,7 +82,7 @@ export async function syncDictionary(contentRoot) {
 }
 
 async function main() {
-  const contentRoot = path.resolve("content");
+  const contentRoot = path.resolve("Content");
   const watchMode = process.argv.includes("--watch");
   const initialCount = await syncDictionary(contentRoot);
   if (!watchMode) {

@@ -1,4 +1,4 @@
 ---
 title: Courses
-description: Notes grouped by course and lecturer.
+description: Notes grouped by course and period.
 ---

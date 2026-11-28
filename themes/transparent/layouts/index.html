@@ -1,47 +1,24 @@
 {{ define "main" }}
-  <section class="cursor-stage" aria-label="Search Pascowl notes">
+  <section class="cursor-stage" aria-label="Search Pascowl pages, notes, and dictionary">
     <div class="home-controls" aria-label="Appearance">
       {{ partial "theme-controls.html" . }}
     </div>
-    <svg class="crt-failure-screen" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <g class="crt-raster">
-        <path d="M72 58h104m9 0h52m10 0h148m10 0h75" class="crt-raster-trace"/>
-        <path d="M910 82h91m10 0h188m12 0h70" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M38 116h130m10 0h70m11 0h96m10 0h134" class="crt-raster-trace"/>
-        <path d="M1072 145h96m11 0h162m10 0h49" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M286 186h148m10 0h86m11 0h120" class="crt-raster-trace"/>
-        <path d="M772 208h166m11 0h91m10 0h140m10 0h130" class="crt-raster-trace"/>
-        <path d="M58 254h91m10 0h173m10 0h80" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M1002 292h103m11 0h127m12 0h126" class="crt-raster-trace"/>
-        <path d="M356 326h115m10 0h190m10 0h72" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M835 366h140m10 0h94m10 0h184" class="crt-raster-trace"/>
-        <path d="M138 398h80m10 0h107" class="crt-raster-trace"/>
-        <path d="M1138 414h74m10 0h146" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M304 482h146m10 0h86" class="crt-raster-trace"/>
-        <path d="M955 508h95m10 0h181m12 0h74" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M70 548h144m10 0h64m11 0h111" class="crt-raster-trace"/>
-        <path d="M705 584h142m10 0h90m11 0h182" class="crt-raster-trace"/>
-        <path d="M1088 627h93m10 0h136" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M246 670h115m10 0h160m10 0h83" class="crt-raster-trace"/>
-        <path d="M835 714h106m10 0h168m10 0h130" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M52 764h121m10 0h95m10 0h179" class="crt-raster-trace"/>
-        <path d="M1050 806h118m10 0h101m10 0h102" class="crt-raster-trace crt-raster-faint"/>
-        <path d="M422 852h108m10 0h178m10 0h82" class="crt-raster-trace"/>
-      </g>
-      <g class="crt-static">
-        <path d="M238 82h13m-9 193h7m1078-72h16m-524 108h9m345 180h17m-1058 97h14m578 49h10m-820 66h18m1030 76h12m-671 85h9"/>
-        <path d="M674 102h4m-442 209h5m846 85h4m-392 145h5m653 74h4m-1097 53h4m753 105h5"/>
-      </g>
-    </svg>
+    <aside class="home-dashboard" aria-label="Terminal status">
+      <div class="home-dashboard-title"><span class="home-dashboard-indicator"></span>TERMINAL STATUS</div>
+      <dl>
+        <div><dt>MODE</dt><dd id="home-search-mode">OMNI SEARCH</dd></div>
+        <div><dt>INDEX</dt><dd id="home-index-status">STANDBY</dd></div>
+        <div><dt>QUERY</dt><dd id="home-query-status">IDLE</dd></div>
+      </dl>
+    </aside>
     <form class="terminal-form" id="command-form" role="search">
-      <label class="sr-only" for="command-input">Search notes or enter a command</label>
+      <label class="sr-only" for="command-input">Omni-search pages, notes, and dictionary or enter a command</label>
       <span class="terminal-input-wrap">
         <input
           class="terminal-input"
           id="command-input"
           name="q"
           type="text"
-          autofocus
           placeholder=" "
           autocomplete="off"
           autocapitalize="off"
@@ -54,5 +31,11 @@
       </span>
     </form>
     <div class="terminal-output" id="command-output" aria-live="polite" hidden></div>
+    <a class="home-about-link" href="{{ "about/" | relURL }}" aria-label="About Pascowl" title="About Pascowl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 11v5m0-8h.01"/>
+      </svg>
+    </a>
   </section>
 {{ end }}

@@ -4,17 +4,32 @@ const MAX_JSON_BYTES = MAX_MARKDOWN_BYTES * 2 + 4096;
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
 export function isAllowedContentPath(path) {
-  if (typeof path !== "string" || path.length > 240 || !path.startsWith("content/")) {
+  if (typeof path !== "string" || path.length > 240 || !path.startsWith("Content/")) {
     return false;
   }
   if (!path.endsWith(".md") || path.includes("\\") || path.includes("\0")) return false;
   return path.split("/").every((part) =>
-    part !== "" && part !== "." && part !== ".." && /^[\p{L}\p{N}_. -]+$/u.test(part),
+    part !== "" && part !== "." && part !== ".." && /^[\p{L}\p{N}_. ,&-]+$/u.test(part),
+  );
+}
+
+export function isAllowedContentFolder(path) {
+  if (typeof path !== "string" || path.length > 240 || !path.startsWith("Content/")) return false;
+  if (path.includes("\\") || path.includes("\0") || path.endsWith("/")) return false;
+  return path.split("/").every((part) =>
+    part !== "" && part !== "." && part !== ".." && /^[\p{L}\p{N}_. ,&-]+$/u.test(part),
   );
 }
 
 export function normalizeMarkdown(content) {
   return content.replace(/^\uFEFF/u, "").replace(/\r\n?/gu, "\n");
+}
+
+export function trashPathFor(contentPath, trashedAt) {
+  if (!isAllowedContentPath(contentPath) || !Number.isSafeInteger(trashedAt) || trashedAt < 0) {
+    return null;
+  }
+  return `trash/${trashedAt}/${contentPath.slice("Content/".length)}`;
 }
 
 function base64Url(bytes) {
@@ -164,14 +179,15 @@ async function getRepository(env, token) {
   return response.json();
 }
 
-async function getSource(path, env, token) {
-  if (!isAllowedContentPath(path)) return { error: "Only Markdown files in content/ can be edited.", status: 400 };
+async function getSource(path, env, token, ref) {
+  if (!isAllowedContentPath(path)) return { error: "Only Markdown files in Content/ can be edited.", status: 400 };
   const repository = await getRepository(env, token);
   if (!repository?.default_branch) return { error: "The repository could not be reached.", status: 502 };
 
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const sourceRef = ref || repository.default_branch;
   const response = await githubRequest(
-    `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/${encodedPath}?ref=${encodeURIComponent(repository.default_branch)}`,
+    `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/${encodedPath}?ref=${encodeURIComponent(sourceRef)}`,
     token,
   );
   if (response.status === 404) return { error: "The Markdown source file was not found.", status: 404 };
@@ -184,7 +200,91 @@ async function getSource(path, env, token) {
   if (textEncoder.encode(content).length > MAX_MARKDOWN_BYTES) {
     return { error: "This Markdown file is too large to edit in the browser.", status: 413 };
   }
-  return { content, sha: file.sha, branch: repository.default_branch };
+  return { content, sha: file.sha, branch: sourceRef };
+}
+
+async function githubWrite(url, token, method, body) {
+  const headers = githubHeaders(token);
+  headers.set("Content-Type", "application/json");
+  return fetch(url, { method, headers, body: JSON.stringify(body) });
+}
+
+async function getRepositoryTree(env, token, commitSha) {
+  const apiRoot = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
+  const commitResponse = await githubRequest(`${apiRoot}/git/commits/${encodeURIComponent(commitSha)}`, token);
+  if (!commitResponse.ok) return { error: "GitHub could not read the current repository commit.", status: 502 };
+  const commit = await commitResponse.json();
+  if (typeof commit.tree?.sha !== "string") {
+    return { error: "GitHub returned an invalid repository tree.", status: 502 };
+  }
+  const treeResponse = await githubRequest(`${apiRoot}/git/trees/${encodeURIComponent(commit.tree.sha)}?recursive=1`, token);
+  if (!treeResponse.ok) return { error: "GitHub could not list the repository files.", status: 502 };
+  const tree = await treeResponse.json();
+  if (tree.truncated || !Array.isArray(tree.tree)) {
+    return { error: "The repository tree is too large to move safely.", status: 413 };
+  }
+  return { tree: tree.tree, baseTree: commit.tree.sha };
+}
+
+async function getGitBlobText(path, sha, env, token) {
+  const apiRoot = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
+  const response = await githubRequest(`${apiRoot}/git/blobs/${encodeURIComponent(sha)}`, token);
+  if (!response.ok) return { error: `GitHub could not read ${path}.`, status: 502 };
+  const blob = await response.json();
+  if (blob.encoding !== "base64" || typeof blob.content !== "string") {
+    return { error: `GitHub returned an unsupported Markdown file: ${path}.`, status: 502 };
+  }
+  const content = normalizeMarkdown(decodeBase64Utf8(blob.content));
+  if (textEncoder.encode(content).length > MAX_MARKDOWN_BYTES) {
+    return { error: `${path} is too large to update links safely.`, status: 413 };
+  }
+  return { content };
+}
+
+function routeForContentPath(path) {
+  const relative = path.slice("Content/".length)
+    .replace(/(?:^|\/)(?:_index|index)\.md$/u, "")
+    .replace(/\.md$/u, "")
+    .replace(/^\/+|\/+$/gu, "")
+    .toLowerCase();
+  return `/${relative ? `${relative}/` : ""}`;
+}
+
+function rewriteLinkTarget(target, sourcePath, newSourcePath, oldRoute, newRoute, isFolderMove) {
+  if (!target || target.startsWith("#") || target.startsWith("//") ||
+      /^[a-z][a-z0-9+.-]*:/iu.test(target)) return target;
+  try {
+    const oldTarget = new URL(target, `https://pascowl.local${routeForContentPath(sourcePath)}`);
+    let newPath = oldTarget.pathname;
+    const oldRouteWithoutSlash = oldRoute.replace(/\/$/u, "");
+    const targetMoved = newPath === oldRoute || newPath === oldRouteWithoutSlash ||
+      (isFolderMove && newPath.startsWith(oldRoute));
+    if (targetMoved) {
+      if (newPath === oldRouteWithoutSlash) newPath = newRoute.replace(/\/$/u, "");
+      else if (newPath.startsWith(oldRoute)) newPath = `${newRoute}${newPath.slice(oldRoute.length)}`;
+      return `${newPath}${oldTarget.search}${oldTarget.hash}`;
+    }
+    if (sourcePath !== newSourcePath && !target.startsWith("/")) {
+      return `${oldTarget.pathname}${oldTarget.search}${oldTarget.hash}`;
+    }
+    return target;
+  } catch {
+    return target;
+  }
+}
+
+export function rewriteMarkdownLinks(content, sourcePath, newSourcePath, oldRoute, newRoute, isFolderMove = false) {
+  const rewrite = (target) =>
+    rewriteLinkTarget(target, sourcePath, newSourcePath, oldRoute, newRoute, isFolderMove);
+  return content
+    .replace(/(\]\(\s*)(<?)([^\s)>]+)(>?)(\s*(?:["'][^)]*?)?\))/gu,
+      (match, prefix, open, target, close, suffix) => `${prefix}${open}${rewrite(target)}${close}${suffix}`)
+    .replace(/^(\s*\[[^\]]+\]:\s*)(<?)(\S+?)(>?)(\s*(?:"[^"]*"|'[^']*'|\([^)]*\))?\s*)$/gmu,
+      (match, prefix, open, target, close, suffix) => `${prefix}${open}${rewrite(target)}${close}${suffix}`)
+    .replace(/(\{\{<\s*(?:relref|ref)\s+["'])([^"']+)(["'][^>]*>\})/gu,
+      (match, prefix, target, suffix) => `${prefix}${rewrite(target)}${suffix}`)
+    .replace(/(\bhref=["'])([^"']+)(["'])/gu,
+      (match, prefix, target, suffix) => `${prefix}${rewrite(target)}${suffix}`);
 }
 
 async function readJson(request) {
@@ -342,7 +442,7 @@ async function commitDraft(request, env) {
         "Content-Type": "application/json",
       }),
       body: JSON.stringify({
-        message: `Update note: ${draft.path.slice("content/".length)}`,
+        message: `Update note: ${draft.path.slice("Content/".length)}`,
         content: encodeBase64Utf8(normalizeMarkdown(draft.content)),
         sha: source.sha,
         branch: source.branch,
@@ -364,6 +464,360 @@ async function commitDraft(request, env) {
     sha: result.commit?.sha || newSha,
     fileSha: newSha,
     commitUrl: result.commit?.html_url || "",
+  });
+}
+
+async function listContentTree(request, env) {
+  const session = await getSession(request, env);
+  if (!session || session.username !== env.GITHUB_OWNER) {
+    return errorResponse(request, env, "Sign in as the repository owner to load the content tree.", 401);
+  }
+  const repository = await getRepository(env, session.token);
+  if (!repository?.default_branch) return errorResponse(request, env, "The repository could not be reached.", 502);
+  const encodedBranch = repository.default_branch.split("/").map(encodeURIComponent).join("/");
+  const apiRoot = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
+  const refResponse = await githubRequest(`${apiRoot}/git/ref/heads/${encodedBranch}`, session.token);
+  if (!refResponse.ok) return errorResponse(request, env, "GitHub could not read the repository branch.", 502);
+  const ref = await refResponse.json();
+  if (typeof ref.object?.sha !== "string") {
+    return errorResponse(request, env, "GitHub returned an invalid repository branch.", 502);
+  }
+  const result = await getRepositoryTree(env, session.token, ref.object.sha);
+  if (result.error) return errorResponse(request, env, result.error, result.status);
+  const paths = new Set(["Content"]);
+  for (const entry of result.tree) {
+    if (typeof entry.path !== "string" || !entry.path.startsWith("Content/")) continue;
+    if (entry.type === "tree") paths.add(entry.path);
+    if (entry.type === "blob" && entry.path.endsWith(".md")) paths.add(entry.path);
+  }
+  return jsonResponse(request, env, { paths: [...paths] });
+}
+
+function movedContentPath(path, kind, sourcePath, sourceFolder, targetPath, targetFolder) {
+  if (kind === "file") return path === sourcePath ? targetPath : path;
+  return path.startsWith(`${sourceFolder}/`)
+    ? `${targetFolder}${path.slice(sourceFolder.length)}`
+    : path;
+}
+
+async function moveDraft(request, env) {
+  const session = await getSession(request, env);
+  if (!session || session.username !== env.GITHUB_OWNER) {
+    return errorResponse(request, env, "Sign in as the repository owner before moving a file.", 401);
+  }
+  const body = await readJson(request);
+  if (!body || typeof body.draftToken !== "string" ||
+      !["file", "folder"].includes(body.kind) || !isAllowedContentPath(body.targetPath)) {
+    return errorResponse(request, env, "A valid draft key, move type, and destination Markdown path are required.", 400);
+  }
+  const kind = body.kind;
+  const targetFolder = kind === "folder" ? body.targetPath.slice(0, -"/_index.md".length) : "";
+  if (kind === "folder" && (!body.targetPath.endsWith("/_index.md") || !isAllowedContentFolder(targetFolder))) {
+    return errorResponse(request, env, "Choose a valid destination outside the folder being moved.", 400);
+  }
+  const draftHash = await hash(body.draftToken);
+  const draft = await env.DB.prepare(
+    "SELECT path, content, base_sha FROM drafts WHERE token_hash = ?",
+  ).bind(draftHash).first();
+  if (!draft || !isAllowedContentPath(draft.path)) return errorResponse(request, env, "Draft not found.", 404);
+  if (!validMarkdown(draft.content)) return errorResponse(request, env, "The draft is too large to move.", 413);
+  const sourceFolder = kind === "folder" ? draft.path.slice(0, draft.path.lastIndexOf("/")) : "";
+  if (kind === "folder" && (
+    !isAllowedContentFolder(sourceFolder) || sourceFolder === "Content" ||
+    targetFolder === sourceFolder || targetFolder.startsWith(`${sourceFolder}/`)
+  )) {
+    return errorResponse(request, env, "Choose a valid destination outside the folder being moved.", 400);
+  }
+  if (kind === "folder" && draft.path !== `${sourceFolder}/_index.md`) {
+    return errorResponse(request, env, "Move a folder from its index page.", 400);
+  }
+  if (kind === "file" && draft.path === body.targetPath) {
+    return errorResponse(request, env, "Choose a different destination folder.", 400);
+  }
+
+  const userResponse = await githubRequest("https://api.github.com/user", session.token);
+  if (!userResponse.ok) return errorResponse(request, env, "GitHub sign-in has expired. Sign in again.", 401);
+  const user = await userResponse.json();
+  if (user.login !== env.GITHUB_OWNER) return errorResponse(request, env, "Only the repository owner can move files.", 403);
+  const repository = await getRepository(env, session.token);
+  if (!repository?.permissions?.push) {
+    return errorResponse(request, env, "GitHub no longer grants this app permission to update the repository.", 403);
+  }
+
+  const apiRoot = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
+  const encodedBranch = repository.default_branch.split("/").map(encodeURIComponent).join("/");
+  const refResponse = await githubRequest(`${apiRoot}/git/ref/heads/${encodedBranch}`, session.token);
+  if (!refResponse.ok) return errorResponse(request, env, "GitHub could not read the repository branch.", 502);
+  const ref = await refResponse.json();
+  const headSha = ref.object?.sha;
+  if (typeof headSha !== "string") return errorResponse(request, env, "GitHub returned an invalid repository branch.", 502);
+
+  const repositoryTree = await getRepositoryTree(env, session.token, headSha);
+  if (repositoryTree.error) {
+    return errorResponse(request, env, repositoryTree.error, repositoryTree.status);
+  }
+  const entries = repositoryTree.tree.filter((entry) =>
+    typeof entry.path === "string" && entry.path.startsWith("Content/"),
+  );
+  const sourceFiles = kind === "folder"
+    ? entries.filter((entry) => entry.type === "blob" && entry.path.startsWith(`${sourceFolder}/`))
+    : entries.filter((entry) => entry.type === "blob" && entry.path === draft.path);
+  if (sourceFiles.length > 1_000) {
+    return errorResponse(request, env, "This folder contains too many files to move in one operation.", 413);
+  }
+  if (!sourceFiles.some((entry) => entry.path === draft.path)) {
+    return errorResponse(request, env, "The current Markdown file is missing from the repository.", 409);
+  }
+  if (kind === "folder" && !sourceFiles.some((entry) => entry.path === `${sourceFolder}/_index.md`)) {
+    return errorResponse(request, env, "The folder index file was not found.", 409);
+  }
+  const destinationExists = kind === "folder"
+    ? entries.some((entry) => entry.path === targetFolder || entry.path.startsWith(`${targetFolder}/`))
+    : entries.some((entry) => entry.path === body.targetPath);
+  if (destinationExists) {
+    return errorResponse(request, env, "A file or folder already exists at that destination.", 409);
+  }
+  const targetParts = body.targetPath.split("/");
+  const parentIsFile = targetParts.slice(1, -1).some((_, index) =>
+    entries.some((entry) => entry.type === "blob" && entry.path === targetParts.slice(0, index + 2).join("/")),
+  );
+  if (parentIsFile) return errorResponse(request, env, "A destination parent is a Markdown file.", 409);
+
+  const source = await getSource(draft.path, env, session.token, headSha);
+  if (source.error) return errorResponse(request, env, source.error, source.status);
+  if (source.sha !== draft.base_sha) {
+    return errorResponse(request, env, "This note changed on GitHub after the draft began. Keep the draft and resolve the conflict before moving.", 409);
+  }
+  if (sourceFiles.find((entry) => entry.path === draft.path)?.sha !== source.sha) {
+    return errorResponse(request, env, "The repository changed while preparing the move. Reload and try again.", 409);
+  }
+
+  const markdownFiles = entries.filter((entry) => entry.type === "blob" && entry.path.endsWith(".md"));
+  const totalMarkdownBytes = markdownFiles.reduce((sum, entry) => sum + (Number(entry.size) || 0), 0);
+  if (markdownFiles.length > 200 || totalMarkdownBytes > 8_000_000) {
+    return errorResponse(request, env, "The repository has too many Markdown files to safely update links in one move.", 413);
+  }
+
+  const sourceContents = new Map();
+  const readResults = await Promise.all(markdownFiles.map(async (entry) => {
+    if (entry.path === draft.path) return { path: entry.path, content: source.content };
+    const result = await getGitBlobText(entry.path, entry.sha, env, session.token);
+    return { path: entry.path, ...result };
+  }));
+  const readError = readResults.find((result) => result.error);
+  if (readError) return errorResponse(request, env, readError.error, readError.status);
+  for (const result of readResults) sourceContents.set(result.path, result.content);
+
+  const oldRoute = routeForContentPath(kind === "folder" ? `${sourceFolder}/_index.md` : draft.path);
+  const newRoute = routeForContentPath(body.targetPath);
+  const movedPaths = new Map(sourceFiles.map((entry) => [
+    entry.path,
+    movedContentPath(entry.path, kind, draft.path, sourceFolder, body.targetPath, targetFolder),
+  ]));
+  const movedDestinationPaths = new Set(movedPaths.values());
+  const contentByPath = new Map();
+  for (const entry of markdownFiles) {
+    const nextPath = movedPaths.get(entry.path) || entry.path;
+    const content = entry.path === draft.path ? normalizeMarkdown(draft.content) : sourceContents.get(entry.path);
+    contentByPath.set(nextPath, rewriteMarkdownLinks(
+      content,
+      entry.path,
+      nextPath,
+      oldRoute,
+      newRoute,
+      kind === "folder",
+    ));
+  }
+
+  const blobContentByPath = new Map();
+  const shaByNewPath = new Map();
+  for (const entry of sourceFiles) {
+    const nextPath = movedPaths.get(entry.path);
+    const rewritten = entry.type === "blob" && entry.path.endsWith(".md")
+      ? contentByPath.get(nextPath)
+      : null;
+    const original = entry.path === draft.path ? source.content : sourceContents.get(entry.path);
+    if (rewritten !== null && rewritten !== original) blobContentByPath.set(nextPath, rewritten);
+    else shaByNewPath.set(nextPath, entry.sha);
+  }
+  for (const entry of markdownFiles) {
+    if (movedPaths.has(entry.path)) continue;
+    const rewritten = contentByPath.get(entry.path);
+    if (rewritten !== sourceContents.get(entry.path)) blobContentByPath.set(entry.path, rewritten);
+  }
+
+  const blobResults = await Promise.all([...blobContentByPath].map(async ([path, content]) => {
+    const response = await githubWrite(`${apiRoot}/git/blobs`, session.token, "POST", {
+      content,
+      encoding: "utf-8",
+    });
+    if (!response.ok) return { path, error: "GitHub could not prepare the moved Markdown files.", status: 502 };
+    const blob = await response.json();
+    return typeof blob.sha === "string"
+      ? { path, sha: blob.sha }
+      : { path, error: "GitHub did not return a Markdown file revision.", status: 502 };
+  }));
+  const blobError = blobResults.find((result) => result.error);
+  if (blobError) return errorResponse(request, env, blobError.error, blobError.status);
+  for (const result of blobResults) {
+    shaByNewPath.set(result.path, result.sha);
+  }
+
+  const treeChanges = [];
+  for (const entry of sourceFiles) {
+    const nextPath = movedPaths.get(entry.path);
+    treeChanges.push({ path: entry.path, mode: entry.mode, type: "blob", sha: null });
+    treeChanges.push({ path: nextPath, mode: entry.mode, type: "blob", sha: shaByNewPath.get(nextPath) });
+  }
+  for (const path of blobContentByPath.keys()) {
+    if (movedPaths.has(path) || movedDestinationPaths.has(path)) continue;
+    const entry = markdownFiles.find((item) => item.path === path);
+    treeChanges.push({ path, mode: entry.mode, type: "blob", sha: shaByNewPath.get(path) });
+  }
+
+  const treeResponse = await githubWrite(`${apiRoot}/git/trees`, session.token, "POST", {
+    base_tree: repositoryTree.baseTree,
+    tree: treeChanges,
+  });
+  if (!treeResponse.ok) return errorResponse(request, env, "GitHub could not prepare the file move and link updates.", 502);
+  const tree = await treeResponse.json();
+  if (typeof tree.sha !== "string") return errorResponse(request, env, "GitHub did not return the moved repository tree.", 502);
+
+  const commitResponse = await githubWrite(`${apiRoot}/git/commits`, session.token, "POST", {
+    message: `Move ${kind}: ${draft.path.slice("Content/".length)} to ${body.targetPath.slice("Content/".length)}`,
+    tree: tree.sha,
+    parents: [headSha],
+  });
+  if (!commitResponse.ok) return errorResponse(request, env, "GitHub could not create the file move commit.", 502);
+  const commit = await commitResponse.json();
+  if (typeof commit.sha !== "string") return errorResponse(request, env, "GitHub did not return the move commit.", 502);
+
+  const updateResponse = await githubWrite(
+    `${apiRoot}/git/refs/heads/${encodedBranch}`,
+    session.token,
+    "PATCH",
+    { sha: commit.sha, force: false },
+  );
+  if (!updateResponse.ok) {
+    const status = updateResponse.status === 409 || updateResponse.status === 422 ? 409 : 502;
+    return errorResponse(request, env, "The repository changed during the move. Reload the note and try again.", status);
+  }
+
+  const draftRows = kind === "folder"
+    ? await env.DB.prepare(
+      "SELECT token_hash, path FROM drafts WHERE path = ? OR substr(path, 1, ?) = ?",
+    ).bind(draft.path, `${sourceFolder}/`.length, `${sourceFolder}/`).all()
+    : await env.DB.prepare(
+      "SELECT token_hash, path FROM drafts WHERE path = ?",
+    ).bind(draft.path).all();
+  for (const row of draftRows.results || []) {
+    const nextPath = movedPaths.get(row.path);
+    const nextSha = nextPath && shaByNewPath.get(nextPath);
+    if (!nextPath || !nextSha) continue;
+    await env.DB.prepare(
+      "UPDATE drafts SET path = ?, base_sha = ?, updated_at = ? WHERE token_hash = ?",
+    ).bind(nextPath, nextSha, Date.now(), row.token_hash).run();
+  }
+  const fileSha = shaByNewPath.get(body.targetPath);
+  if (!fileSha) return errorResponse(request, env, "The move committed but the current file revision could not be identified.", 502);
+  return jsonResponse(request, env, {
+    moved: true,
+    path: body.targetPath,
+    fileSha,
+    commitUrl: commit.html_url || "",
+  });
+}
+
+async function trashDraft(request, env) {
+  const session = await getSession(request, env);
+  if (!session || session.username !== env.GITHUB_OWNER) {
+    return errorResponse(request, env, "Sign in as the repository owner before moving a note to Trash.", 401);
+  }
+  const body = await readJson(request);
+  if (!body || typeof body.draftToken !== "string") {
+    return errorResponse(request, env, "The current draft key is missing.", 400);
+  }
+  const draftHash = await hash(body.draftToken);
+  const draft = await env.DB.prepare(
+    "SELECT path, content, base_sha FROM drafts WHERE token_hash = ?",
+  ).bind(draftHash).first();
+  if (!draft || !isAllowedContentPath(draft.path)) {
+    return errorResponse(request, env, "Draft not found.", 404);
+  }
+
+  const userResponse = await githubRequest("https://api.github.com/user", session.token);
+  if (!userResponse.ok) return errorResponse(request, env, "GitHub sign-in has expired. Sign in again.", 401);
+  const user = await userResponse.json();
+  if (user.login !== env.GITHUB_OWNER) return errorResponse(request, env, "Only the repository owner can move files to Trash.", 403);
+  const repository = await getRepository(env, session.token);
+  if (!repository?.permissions?.push) {
+    return errorResponse(request, env, "GitHub no longer grants this app permission to update the repository.", 403);
+  }
+
+  const apiRoot = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}`;
+  const encodedBranch = repository.default_branch.split("/").map(encodeURIComponent).join("/");
+  const refResponse = await githubRequest(`${apiRoot}/git/ref/heads/${encodedBranch}`, session.token);
+  if (!refResponse.ok) return errorResponse(request, env, "GitHub could not read the repository branch.", 502);
+  const ref = await refResponse.json();
+  const headSha = ref.object?.sha;
+  if (typeof headSha !== "string") return errorResponse(request, env, "GitHub returned an invalid repository branch.", 502);
+
+  const repositoryTree = await getRepositoryTree(env, session.token, headSha);
+  if (repositoryTree.error) {
+    return errorResponse(request, env, repositoryTree.error, repositoryTree.status);
+  }
+  const sourceEntry = repositoryTree.tree.find((entry) => entry.type === "blob" && entry.path === draft.path);
+  if (!sourceEntry) return errorResponse(request, env, "The current Markdown file is missing from the repository.", 404);
+  const source = await getSource(draft.path, env, session.token, headSha);
+  if (source.error) return errorResponse(request, env, source.error, source.status);
+  if (source.sha !== draft.base_sha || sourceEntry.sha !== source.sha) {
+    return errorResponse(request, env, "This note changed on GitHub after the draft began. Reload before moving it to Trash.", 409);
+  }
+
+  const trashedAt = Date.now();
+  const destination = trashPathFor(draft.path, trashedAt);
+  if (!destination) return errorResponse(request, env, "This note cannot be moved to Trash.", 400);
+  if (repositoryTree.tree.some((entry) => entry.path === destination || entry.path.startsWith(`${destination}/`))) {
+    return errorResponse(request, env, "The Trash destination already exists. Try again.", 409);
+  }
+  const treeResponse = await githubWrite(`${apiRoot}/git/trees`, session.token, "POST", {
+    base_tree: repositoryTree.baseTree,
+    tree: [
+      { path: draft.path, mode: sourceEntry.mode, type: "blob", sha: null },
+      { path: destination, mode: sourceEntry.mode, type: "blob", sha: source.sha },
+    ],
+  });
+  if (!treeResponse.ok) return errorResponse(request, env, "GitHub could not prepare the Trash move.", 502);
+  const tree = await treeResponse.json();
+  if (typeof tree.sha !== "string") return errorResponse(request, env, "GitHub returned an invalid Trash tree.", 502);
+
+  const commitResponse = await githubWrite(`${apiRoot}/git/commits`, session.token, "POST", {
+    message: `Move to Trash: ${draft.path.slice("Content/".length)}`,
+    tree: tree.sha,
+    parents: [headSha],
+  });
+  if (!commitResponse.ok) return errorResponse(request, env, "GitHub could not create the Trash commit.", 502);
+  const commit = await commitResponse.json();
+  if (typeof commit.sha !== "string") return errorResponse(request, env, "GitHub did not return the Trash commit.", 502);
+
+  const updateResponse = await githubWrite(
+    `${apiRoot}/git/refs/heads/${encodedBranch}`,
+    session.token,
+    "PATCH",
+    { sha: commit.sha, force: false },
+  );
+  if (!updateResponse.ok) {
+    const status = updateResponse.status === 409 || updateResponse.status === 422 ? 409 : 502;
+    return errorResponse(request, env, "The repository changed during the Trash move. Reload and try again.", status);
+  }
+
+  await env.DB.prepare("DELETE FROM drafts WHERE path = ?").bind(draft.path).run();
+  return jsonResponse(request, env, {
+    trashed: true,
+    path: draft.path,
+    destination,
+    trashedAt,
+    commitUrl: commit.html_url || "",
   });
 }
 
@@ -459,12 +913,15 @@ async function handleApi(request, env) {
       ? errorResponse(request, env, source.error, source.status)
       : jsonResponse(request, env, { path: url.searchParams.get("path"), content: source.content, baseSha: source.sha });
   }
+  if (url.pathname === "/api/tree" && request.method === "GET") return listContentTree(request, env);
   if (url.pathname === "/api/draft" && request.method === "POST") return createDraft(request, env);
   if (url.pathname === "/api/draft" && request.method === "GET") return findDraft(request, env, false);
   if (url.pathname === "/api/draft" && request.method === "PUT") return findDraft(request, env, true);
   if (url.pathname === "/api/auth/status" && request.method === "GET") return authStatus(request, env);
   if (url.pathname === "/api/auth/logout" && request.method === "POST") return logout(request, env);
   if (url.pathname === "/api/commit" && request.method === "POST") return commitDraft(request, env);
+  if (url.pathname === "/api/move" && request.method === "POST") return moveDraft(request, env);
+  if (url.pathname === "/api/trash" && request.method === "POST") return trashDraft(request, env);
   return errorResponse(request, env, "Not found.", 404);
 }
 

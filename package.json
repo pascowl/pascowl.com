@@ -3,13 +3,16 @@
   "type": "module",
   "scripts": {
     "build:editor": "esbuild themes/transparent/assets/js/editor-entry.js --bundle --format=iife --minify --target=es2020 --outfile=themes/transparent/assets/js/editor.bundle.js",
-    "build:site": "npm run build:editor && hugo --minify",
+    "build:site": "npm run build:editor && node scripts/dictionary-sync.mjs && hugo --minify --cleanDestinationDir",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build --bundles nsis",
-    "test": "node --test scripts/dictionary-sync.test.mjs worker/src/index.test.js"
+    "test": "node --test scripts/dictionary-sync.test.mjs scripts/purge-trash.test.mjs worker/src/index.test.js"
   },
   "dependencies": {
+    "@codemirror/language": "^6.13.1",
     "@codemirror/lang-markdown": "^6.3.3",
+    "@codemirror/state": "^6.7.6",
+    "@lezer/highlight": "^1.2.5",
     "@replit/codemirror-vim": "^6.2.1",
     "codemirror": "^6.0.2",
     "dompurify": "^3.2.6",

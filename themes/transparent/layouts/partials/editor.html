@@ -1,35 +1,14 @@
-<section class="editor-overlay" id="editor-overlay" role="dialog" aria-modal="true" aria-labelledby="editor-title" hidden>
+<section class="editor-overlay" id="editor-overlay" aria-labelledby="editor-title" hidden>
   <div class="editor-panel">
+    <h2 class="sr-only" id="editor-title">Inline Markdown editor</h2>
     <header class="editor-header">
-      <div class="editor-header-meta">
-        <p class="eyebrow">Markdown editor</p>
-      </div>
-      <h2 id="editor-title">Edit this page</h2>
       <div class="editor-header-actions">
-        <span class="sync-status" id="editor-sync-status" data-state="published">Published · GitHub</span>
-        <button class="editor-view-toggle" id="editor-view-toggle" type="button" aria-label="Switch to reading view">Reading view</button>
-        <button class="editor-mode" id="editor-mode" data-mode="normal" type="button" aria-label="Switch Vim mode" title="Tap to switch between Normal and Insert mode">--NORMAL--</button>
-        <button class="editor-close" id="editor-close" type="button" aria-label="Close editor">×</button>
-      </div>
-    </header>
-    <div class="editor-workspace" id="editor-workspace" data-view="source">
-      <section class="editor-pane editor-source-pane" aria-label="Markdown source">
-        <div class="editor-pane-label">Source</div>
-        <div id="editor-codemirror" class="editor-input" role="textbox" aria-label="Markdown source"></div>
-      </section>
-      <section class="editor-pane editor-reading-pane" aria-label="Reading view" hidden>
-        <div class="editor-pane-label">Reading view</div>
-        <div class="editor-preview-scroll" tabindex="0">
-          <article id="editor-preview" class="note-content"></article>
+        <span class="sync-status" id="editor-sync-status" data-state="published" aria-live="polite">Published · GitHub</span>
+        <div class="web-github-actions" id="web-github-actions" hidden>
+          <button id="github-save-button" type="button">Edit on GitHub</button>
         </div>
-      </section>
-    </div>
-    <label class="sr-only" for="editor-input">Markdown source</label>
-    <textarea id="editor-input" hidden spellcheck="false" autocapitalize="off">{{ with .File }}{{ $sourcePath := printf "content/%s" (replace .Path "\\" "/") }}{{ readFile $sourcePath }}{{ end }}</textarea>
-    <p class="editor-privacy" id="editor-privacy">Drafts are stored in Cloudflare. Anyone with the private recovery link can read and edit that draft.</p>
-    <div class="editor-footer">
-      <p class="editor-status" id="editor-status" role="status" aria-live="polite">Changes are saved as a draft while you type.</p>
-      <div class="editor-actions">
+        <button class="editor-icon-button readable-toggle" id="readable-line-length-toggle" type="button" aria-label="Readable line length: on" title="Toggle readable line length" aria-pressed="true">↔</button>
+        <button class="editor-mode" id="editor-mode" data-mode="normal" type="button" aria-label="Switch Vim mode" title="Tap to switch between Normal and Insert mode">NORMAL</button>
         <div class="desktop-git-actions" id="desktop-git-actions" hidden>
           <span class="sync-status" id="desktop-git-status" data-state="published">Local Git · Clean</span>
           <label class="sr-only" for="desktop-commit-message">Commit message</label>
@@ -37,22 +16,22 @@
           <button id="desktop-commit-button" type="button">Commit note</button>
           <button id="desktop-push-button" type="button">Push</button>
         </div>
-        <button class="readable-toggle" id="readable-line-length-toggle" type="button" role="switch" aria-checked="true" aria-label="Readable line length">
-          <span>Readable line length</span>
-          <span class="readable-switch-track" aria-hidden="true"><span></span></span>
-        </button>
         <div class="draft-link-actions" id="draft-link-actions" hidden>
           <label class="sr-only" for="draft-link-value">Private recovery link</label>
           <input id="draft-link-value" type="url" readonly>
           <button class="draft-link-button" id="draft-link-button" type="button">Copy recovery link</button>
         </div>
-        <form class="editor-command" id="editor-command-form">
-          <label class="sr-only" for="editor-command-input">Editor command</label>
-          <input id="editor-command-input" type="text" placeholder=":wq" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button type="submit">Run</button>
-        </form>
+        <button class="editor-icon-button editor-close" id="editor-close" type="button" aria-label="Done editing" title="Done editing">✓</button>
       </div>
+    </header>
+    <div class="editor-workspace" id="editor-workspace">
+      <section class="editor-pane editor-source-pane" aria-label="Markdown source">
+        <div id="editor-codemirror" class="editor-input" role="textbox" aria-label="Markdown source"></div>
+      </section>
     </div>
+    <label class="sr-only" for="editor-input">Markdown source</label>
+    <textarea id="editor-input" hidden spellcheck="false" autocapitalize="off">{{ with .File }}{{ $sourcePath := printf "Content/%s" (replace .Path "\\" "/") }}{{ readFile $sourcePath }}{{ end }}</textarea>
+    <p class="editor-status sr-only" id="editor-status" role="status" aria-live="polite"></p>
   </div>
 </section>
 <section class="command-palette" id="command-palette" role="dialog" aria-modal="true" aria-labelledby="command-palette-title" hidden>
@@ -62,5 +41,29 @@
     <input id="command-palette-input" type="search" placeholder="Type a command…" autocomplete="off">
     <div class="command-palette-list" id="command-palette-list" role="listbox" aria-label="Available commands"></div>
     <p class="command-palette-hint">↑ ↓ to choose · Enter to run · Esc to close</p>
+  </div>
+</section>
+<section class="command-palette" id="move-file-dialog" role="dialog" aria-modal="true" aria-labelledby="move-file-title" hidden>
+  <div class="command-palette-panel">
+    <h2 id="move-file-title">Move current file</h2>
+    <p class="command-palette-hint" id="move-file-current"></p>
+    <form id="move-file-form" class="move-file-form">
+      <label for="move-file-destination">Destination folder under Content/</label>
+      <input id="move-file-destination" name="destination" type="text" placeholder="courses/another-course" autocomplete="off" required>
+      <fieldset class="move-file-kind" id="move-file-kind" hidden>
+        <legend>Move</legend>
+        <label><input type="radio" name="move-kind" value="file" checked> This file</label>
+        <label><input type="radio" name="move-kind" value="folder"> Entire folder</label>
+      </fieldset>
+      <div class="move-file-tree" id="move-file-tree" role="tree" aria-label="Content folders and Markdown files">
+        <p class="command-palette-hint">Loading folders…</p>
+      </div>
+      <div class="move-file-actions">
+        <button class="move-file-button" type="submit">Move file</button>
+        <button class="move-file-button move-file-cancel" id="move-file-cancel" type="button">Cancel</button>
+      </div>
+      <p class="command-palette-hint">Choose a destination in the tree. File names stay the same; folder moves keep the folder name.</p>
+      <p class="move-file-status" id="move-file-status" role="status" aria-live="polite" hidden></p>
+    </form>
   </div>
 </section>

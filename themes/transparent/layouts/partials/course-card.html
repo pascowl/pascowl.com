@@ -3,9 +3,22 @@
   {{ $mainNotes := where $.RegularPages "File.BaseFileName" . }}
   {{ with index $mainNotes 0 }}{{ $target = .RelPermalink }}{{ end }}
 {{ end }}
-<a class="course-card glass-panel" href="{{ $target }}">
-  <span class="card-index" aria-hidden="true">↗</span>
-  <h3>{{ .Title }}</h3>
-  {{ with .Params.lecturer }}<p>{{ . }}</p>{{ end }}
-  <span class="card-meta">{{ len .RegularPages }} {{ if eq (len .RegularPages) 1 }}note{{ else }}notes{{ end }} <span aria-hidden="true">↗</span></span>
-</a>
+{{ $coursePages := .RegularPages.ByTitle }}
+<tr>
+  <td>
+    {{ if gt (len $coursePages) 1 }}
+      <details class="course-shelf-details">
+        <summary class="course-shelf-link"><span aria-hidden="true">›</span>{{ .Title }}</summary>
+        <ul class="course-shelf-children">
+          {{ range $coursePages }}
+            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+          {{ end }}
+        </ul>
+      </details>
+    {{ else }}
+      <a class="course-shelf-link" href="{{ $target }}"><span aria-hidden="true">›</span>{{ .Title }}</a>
+    {{ end }}
+  </td>
+  <td>{{ .Params.period | default "-" }}</td>
+  <td>{{ len $coursePages }}</td>
+</tr>

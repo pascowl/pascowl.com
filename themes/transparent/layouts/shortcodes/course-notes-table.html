@@ -13,18 +13,14 @@
     <thead>
       <tr>
         <th scope="col">Note</th>
-        <th scope="col">Date</th>
         <th scope="col">Type</th>
-        <th scope="col">Tags</th>
       </tr>
     </thead>
     <tbody>
       {{- range sort $notes "Title" "asc" }}
         <tr>
           <th scope="row"><a href="{{ .RelPermalink }}">{{ .Title }}</a></th>
-          <td>{{ with .Params.date }}{{ .Format "2 Jan 2006" }}{{ else }}—{{ end }}</td>
           <td>{{ .Params.note_type | default "Study note" }}</td>
-          <td>{{ with .Params.tags }}{{ delimit . ", " }}{{ else }}—{{ end }}</td>
         </tr>
       {{- end }}
     </tbody>

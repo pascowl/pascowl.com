@@ -1,23 +1,33 @@
 {{ define "main" }}
   <section class="page-intro">
-    <p class="eyebrow">{{ if eq .Section "courses" }}Study desk{{ else }}Word shelf{{ end }}</p>
+    {{ if ne .Section "courses" }}<p class="eyebrow">Word shelf</p>{{ end }}
     <h1>{{ .Title }}</h1>
-    {{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}
+    {{ if ne .Section "courses" }}{{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}{{ end }}
   </section>
 
   {{ if eq .Section "courses" }}
-    {{ if or .Params.lecturer .Params.course_code .Params.semester }}
+    {{ $courseCode := .Params.course_code | default "" }}
+    {{ $semester := .Params.semester | default "" }}
+    {{ $period := .Params.period | default "" }}
+    {{ if or $courseCode $semester $period }}
       <dl class="note-meta course-details">
-        {{ with .Params.lecturer }}<div><dt>Lecturer</dt><dd>{{ . }}</dd></div>{{ end }}
-        {{ with .Params.course_code }}<div><dt>Course code</dt><dd>{{ . }}</dd></div>{{ end }}
-        {{ with .Params.semester }}<div><dt>Semester</dt><dd>{{ . }}</dd></div>{{ end }}
+        {{ with $courseCode }}<div><dt>Course code</dt><dd>{{ . }}</dd></div>{{ end }}
+        {{ with $semester }}<div><dt>Semester</dt><dd>{{ . }}</dd></div>{{ end }}
+        {{ with $period }}<div><dt>Period</dt><dd>{{ . }}</dd></div>{{ end }}
       </dl>
     {{ end }}
     {{ if .Sections }}
-      <div class="course-grid course-grid-wide">
-        {{ range .Sections }}
-          {{ partial "course-card.html" . }}
-        {{ end }}
+      <div class="course-shelf">
+        <table class="terminal-table">
+          <thead>
+            <tr><th scope="col">Course</th><th scope="col">Period</th><th scope="col">Notes</th></tr>
+          </thead>
+          <tbody>
+            {{ range .Sections }}
+              {{ partial "course-card.html" . }}
+            {{ end }}
+          </tbody>
+        </table>
       </div>
     {{ else if .RegularPages }}
       <div class="note-list">
@@ -30,29 +40,34 @@
         <span class="prompt-mark" aria-hidden="true">›</span>
         <div>
           <h2>No notes here yet.</h2>
-          <p>Create a course folder in <code>content/courses</code>, then add Markdown notes inside.</p>
+          <p>Create a course folder in <code>Content/Courses</code>, then add Markdown notes inside.</p>
         </div>
       </div>
     {{ end }}
   {{ else if eq .Section "dictionary" }}
-    {{ if .RegularPages }}
-      <div class="dictionary-grid">
-        {{ range .RegularPages.ByTitle }}
-          <a class="dictionary-card glass-panel" href="{{ .RelPermalink }}">
-            <span class="eyebrow">{{ .Params.kind | default "entry" }}</span>
-            <h2>{{ .Title }}</h2>
-            {{ with .Params.source }}<span class="card-meta">Source: {{ . }}</span>{{ end }}
-          </a>
-        {{ end }}
+    {{ $dictionaryEntries := where site.RegularPages "Section" "dictionary" }}
+    <div class="course-shelf dictionary-shelf" id="dictionary-shelf" {{ if not $dictionaryEntries }}hidden{{ end }}>
+      <table class="terminal-table dictionary-table">
+        <thead>
+          <tr><th scope="col">Word or phrase</th><th scope="col">Type</th><th scope="col">Source</th></tr>
+        </thead>
+        <tbody id="dictionary-table-body">
+          {{ range $dictionaryEntries.ByTitle }}
+            <tr>
+              <th scope="row"><a class="course-shelf-link" href="{{ .RelPermalink }}">{{ .Title }}</a></th>
+              <td>{{ .Params.kind | default "entry" }}</td>
+              <td>{{ .Params.source | default "—" }}</td>
+            </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="dictionary-empty-state" {{ if $dictionaryEntries }}hidden{{ end }}>
+      <span class="prompt-mark" aria-hidden="true">›</span>
+      <div>
+        <h2>Your word shelf is waiting.</h2>
+        <p>Use <code>[[a word or phrase]]</code> in any note to create its dictionary entry.</p>
       </div>
-    {{ else }}
-      <div class="empty-state">
-        <span class="prompt-mark" aria-hidden="true">›</span>
-        <div>
-          <h2>Your word shelf is waiting.</h2>
-          <p>Use <code>[[a word or phrase]]</code> in any note to create its dictionary entry.</p>
-        </div>
-      </div>
-    {{ end }}
+    </div>
   {{ end }}
 {{ end }}
