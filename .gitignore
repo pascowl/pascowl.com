@@ -3,5 +3,3 @@
 /.hugo_build.lock
 /node_modules/
 /themes/transparent/assets/js/editor.bundle.js
-/src-tauri/target/
-/src-tauri/gen/

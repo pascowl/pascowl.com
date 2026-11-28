@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect x="48" y="48" width="928" height="928" rx="210" fill="#171816"/>
-  <rect x="72" y="72" width="880" height="880" rx="188" fill="none" stroke="#89784c" stroke-width="8"/>
-  <path d="M196 770h632" fill="none" stroke="#89784c" stroke-width="8"/>
-  <circle cx="238" cy="824" r="13" fill="#f1d8a4"/>
-  <circle cx="286" cy="824" r="13" fill="#f1d8a4" opacity=".55"/>
-  <circle cx="334" cy="824" r="13" fill="#f1d8a4" opacity=".3"/>
-  <text x="512" y="630" fill="#f1d8a4" font-family="Consolas, 'Courier New', monospace" font-size="258" font-weight="700" letter-spacing="8" text-anchor="middle">JPR</text>
-</svg>
