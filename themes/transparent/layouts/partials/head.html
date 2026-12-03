@@ -16,8 +16,11 @@
     const savedMode = localStorage.getItem("transparent-mode");
     document.documentElement.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
   </script>
+  {{ with resources.Get "css/critical.css" | minify }}
+    <style>{{ .Content | safeCSS }}</style>
+  {{ end }}
   <link rel="canonical" href="{{ .Permalink }}">
   {{ with resources.Get "css/transparent.css" | minify | fingerprint }}
-    <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+    <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" fetchpriority="high">
   {{ end }}
 </head>
