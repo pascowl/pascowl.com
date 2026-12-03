@@ -371,6 +371,11 @@
           player.playVideo();
           setHomeMusicControl(muted);
         },
+        onStateChange(event) {
+          if (event.data === window.YT.PlayerState.PLAYING) {
+            homeVideoPlayer.closest(".home-video-background")?.setAttribute("data-playing", "true");
+          }
+        },
         onError(event) {
           console.error("Could not load the YouTube background music. Player error:", event.data);
           setHomeMusicControl(muted, { error: true });
@@ -2955,12 +2960,8 @@
     const layer = document.createElement("div");
     layer.className = "vimium-hint-layer";
     layer.setAttribute("role", "status");
-    layer.setAttribute("aria-label", "Link hints active. Type a label to activate, or press Escape to cancel.");
+    layer.setAttribute("aria-label", `Link hints active. ${openInNewTab ? "Open a link in a new tab" : "Follow a link"} or press Escape to cancel.`);
     layer.tabIndex = -1;
-    const help = document.createElement("span");
-    help.className = "vimium-hint-help";
-    help.textContent = `Type a hint to ${openInNewTab ? "open in a new tab" : "follow"} · Esc cancels`;
-    layer.append(help);
 
     const hints = targets.map((target, index) => {
       const badge = document.createElement("span");
@@ -2972,7 +2973,7 @@
     });
 
     document.body.append(layer);
-    linkHintState = { layer, hints, help, prefix: "", openInNewTab, previousFocus: document.activeElement };
+    linkHintState = { layer, hints, prefix: "", openInNewTab, previousFocus: document.activeElement };
     positionLinkHints();
     layer.focus({ preventScroll: true });
   }
@@ -3008,7 +3009,7 @@
       closeLinkHints();
     } else if (event.key === "Backspace") {
       linkHintState.prefix = linkHintState.prefix.slice(0, -1);
-      linkHintState.help.textContent = `Type a hint to ${linkHintState.openInNewTab ? "open in a new tab" : "follow"} · Esc cancels`;
+      linkHintState.layer.setAttribute("aria-label", `Link hint ${linkHintState.prefix || "cleared"}. Press Escape to cancel.`);
       positionLinkHints();
     } else if (/^[a-z]$/iu.test(event.key)) {
       linkHintState.prefix += event.key.toLocaleLowerCase();
@@ -3017,9 +3018,12 @@
       if (exact) {
         activateLinkHint(exact);
       } else {
-        linkHintState.help.textContent = matches.length
-          ? `Hint: ${linkHintState.prefix} · Esc cancels`
-          : `No hint matches ${linkHintState.prefix} · Backspace to retry`;
+        linkHintState.layer.setAttribute(
+          "aria-label",
+          matches.length
+            ? `Link hint ${linkHintState.prefix}.`
+            : `No link hint matches ${linkHintState.prefix}. Press Backspace to retry or Escape to cancel.`,
+        );
         positionLinkHints();
       }
     } else {
@@ -3040,7 +3044,7 @@
       closeLinkHints();
     } else if (event.key === "Backspace") {
       linkHintState.prefix = linkHintState.prefix.slice(0, -1);
-      linkHintState.help.textContent = `Type a hint to ${linkHintState.openInNewTab ? "open in a new tab" : "follow"} · Esc cancels`;
+      linkHintState.layer.setAttribute("aria-label", `Link hint ${linkHintState.prefix || "cleared"}. Press Escape to cancel.`);
       positionLinkHints();
     } else if (/^[a-z]$/iu.test(event.key)) {
       linkHintState.prefix += event.key.toLocaleLowerCase();
@@ -3049,9 +3053,12 @@
       if (exact) {
         activateLinkHint(exact);
       } else {
-        linkHintState.help.textContent = matches.length
-          ? `Hint: ${linkHintState.prefix} · Esc cancels`
-          : `No hint matches ${linkHintState.prefix} · Backspace to retry`;
+        linkHintState.layer.setAttribute(
+          "aria-label",
+          matches.length
+            ? `Link hint ${linkHintState.prefix}.`
+            : `No link hint matches ${linkHintState.prefix}. Press Backspace to retry or Escape to cancel.`,
+        );
         positionLinkHints();
       }
     } else {
@@ -3268,7 +3275,7 @@
       return;
     }
 
-    if (event.key === "i") {
+    if (event.key === "i" || event.key === "a") {
       event.preventDefault();
       event.stopImmediatePropagation();
       focusInsertField();

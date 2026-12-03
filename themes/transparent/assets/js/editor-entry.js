@@ -45,9 +45,13 @@ Vim.defineAction("middleScreen", (cm) => {
   const view = cm.cm6;
   const scroller = view?.scrollDOM;
   if (!view || !scroller) return;
-  const middleHeight = scroller.scrollTop + scroller.clientHeight / 2;
-  const block = view.lineBlockAtHeight(middleHeight);
-  const position = cm.posFromIndex(block.from);
+  const bounds = scroller.getBoundingClientRect();
+  const offset = view.posAtCoords({
+    x: bounds.left + bounds.width / 2,
+    y: bounds.top + bounds.height / 2,
+  });
+  if (offset === null) return;
+  const position = cm.posFromIndex(offset);
   const current = cm.getCursor();
   cm.setCursor(position.line, Math.min(current.ch, cm.getLine(position.line).length));
 });

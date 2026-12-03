@@ -292,7 +292,13 @@ body.home-page::after {
   width: max(100vw, 177.78vh);
   height: max(56.25vw, 100vh);
   border: 0;
+  opacity: 0;
   transform: translate(-50%, -50%);
+  transition: opacity 180ms ease;
+}
+
+.home-video-background[data-playing="true"] iframe {
+  opacity: 1;
 }
 
 .crt-phosphor::before {
@@ -1237,21 +1243,6 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   font-weight: 700;
   line-height: 1.2;
   text-shadow: none;
-}
-
-.vimium-hint-help {
-  position: fixed;
-  left: 50%;
-  bottom: 1rem;
-  transform: translateX(-50%);
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--line);
-  background: var(--paper-deep);
-  color: var(--accent);
-  box-shadow: 0 0 0.7rem var(--phosphor-glow);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  white-space: nowrap;
 }
 
 .vimium-hint[hidden] {

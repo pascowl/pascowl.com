@@ -4,7 +4,9 @@
   <meta name="description" content="{{ .Description | default site.Params.description }}">
   <meta name="theme-color" content="#f2f2f2">
   <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
-  <link rel="icon" type="image/png" href="{{ "JPR.png" | relURL }}">
+  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
+  <link rel="icon" type="image/png" sizes="1024x1024" href="{{ "JPR.png" | relURL }}">
+  <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}">
   <script>
     document.documentElement.dataset.glitchEffect = "crt";
     const savedTheme = localStorage.getItem("transparent-theme");
