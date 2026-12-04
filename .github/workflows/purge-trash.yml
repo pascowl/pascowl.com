@@ -28,7 +28,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all -- trash
+          if [ -d trash ]; then
+            git add --all -- trash
+          else
+            echo "No Trash folder exists."
+          fi
           if git diff --cached --quiet; then
             echo "No expired Trash items to commit."
           else
