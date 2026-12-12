@@ -253,7 +253,7 @@ body[data-edit-mode="true"]::before {
 
 body::after {
   inset: 0.45rem;
-  border-radius: clamp(1.25rem, 3vw, 2.6rem);
+  border-radius: clamp(0.5rem, 1.2vw, 0.9rem);
   background:
     repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 14%) 2px 3px),
     radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--crt-edge) 42%, transparent) 74%, var(--crt-edge) 100%),
@@ -292,13 +292,10 @@ body.home-page::after {
   width: max(100vw, 177.78vh);
   height: max(56.25vw, 100vh);
   border: 0;
-  opacity: 0;
+  opacity: 1;
+  pointer-events: auto;
   transform: translate(-50%, -50%);
   transition: opacity 180ms ease;
-}
-
-.home-video-background[data-playing="true"] iframe {
-  opacity: 1;
 }
 
 .crt-phosphor::before {
@@ -389,6 +386,12 @@ input {
 
 .home-page #main-content {
   min-height: 100svh;
+}
+
+.home-page #main-content > .note-page {
+  width: min(100%, 86rem);
+  align-self: stretch;
+  justify-self: stretch;
 }
 
 .cursor-stage {
@@ -827,7 +830,7 @@ input {
   min-height: 2.9rem;
   padding: 0.7rem 0.95rem;
   border: 1px solid var(--accent);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--paper-deep);
   color: var(--ink);
   box-shadow: inset 0 0 0.8rem color-mix(in srgb, var(--phosphor-glow) 12%, transparent);
@@ -843,7 +846,7 @@ input {
   aspect-ratio: 1;
   place-items: center;
   border: 1px solid var(--glass-edge);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--accent);
   cursor: pointer;
@@ -885,7 +888,7 @@ input {
   gap: 0.55rem;
   padding: 0.55rem 0.85rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--muted);
   cursor: pointer;
@@ -932,7 +935,7 @@ input {
   height: 2.6rem;
   padding: 0.5rem;
   border: 1px solid var(--glass-edge);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: color-mix(in srgb, var(--paper-deep) 82%, transparent);
   color: var(--accent);
   cursor: pointer;
@@ -954,6 +957,10 @@ input {
   place-items: center;
   pointer-events: none;
   transform: translate(-50%, -50%);
+}
+
+.background-music-page .home-video-background iframe {
+  pointer-events: auto;
 }
 
 .background-music-page .home-music-toggle:hover:not(:disabled) {
@@ -1002,15 +1009,37 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   margin-block: 0.75rem 1.25rem;
 }
 
+.editor-overlay.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: auto;
+  margin: 0;
+  padding: clamp(0.65rem, 1.5vw, 1.25rem);
+  overflow: auto;
+  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  backdrop-filter: blur(1rem);
+}
+
 .editor-overlay[hidden] {
   display: none;
 }
 
 .editor-panel {
   display: grid;
+  width: 100%;
   min-height: 0;
   grid-template-rows: auto minmax(28rem, min(68vh, 54rem));
   gap: 0.35rem;
+}
+
+.editor-overlay.is-fullscreen .editor-panel {
+  width: min(100%, 112rem);
+  height: 100%;
+  min-height: 0;
+  margin-inline: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.55rem;
 }
 
 .editor-header,
@@ -1020,8 +1049,23 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
 }
 
 .editor-header {
-  min-height: 2.5rem;
-  justify-content: flex-end;
+  min-height: 2.7rem;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.editor-context {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.35rem;
+}
+
+.editor-file-path {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--muted);
+  font: 0.72rem/1.35 var(--mono);
 }
 
 .editor-header-actions {
@@ -1037,12 +1081,17 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   aspect-ratio: 1;
   place-items: center;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--accent);
   cursor: pointer;
   font-family: var(--mono);
   font-size: 1rem;
+}
+
+.editor-fullscreen svg {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .editor-icon-button:hover {
@@ -1060,7 +1109,7 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   padding: 0;
   transform: translateX(-50%);
   border: 0;
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: transparent;
   color: var(--ink);
   box-shadow: none;
@@ -1099,7 +1148,7 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   min-height: 2.35rem;
   padding: 0.4rem 0.55rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--accent-soft);
   cursor: pointer;
 }
@@ -1250,8 +1299,8 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
 }
 
 :root[data-readable-line-length="true"] .note-content {
-  width: min(100%, 76ch);
-  max-width: 76ch;
+  width: min(100%, 84ch);
+  max-width: 84ch;
   margin-inline: auto;
 }
 
@@ -1262,9 +1311,9 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
 }
 
 :root[data-readable-line-length="true"] .cm-content {
-  width: min(100%, 76ch);
-  max-width: 76ch;
-  flex: 0 1 76ch;
+  width: min(100%, 84ch);
+  max-width: 84ch;
+  flex: 0 1 84ch;
   margin-inline: 0;
 }
 
@@ -1296,7 +1345,7 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   overflow: hidden;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--muted);
   font-family: var(--mono);
@@ -1363,16 +1412,47 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
 }
 
 .web-github-actions button {
+  display: inline-flex;
+  width: 2.35rem;
   min-height: 2.35rem;
-  padding: 0.45rem 0.7rem;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--accent);
   cursor: pointer;
   font-family: var(--mono);
   font-size: 0.72rem;
   white-space: nowrap;
+}
+
+.web-github-actions .github-mark {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+}
+
+.editor-close.sync-status {
+  width: 2.35rem;
+  max-width: none;
+  min-width: 2.35rem;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.editor-done-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.editor-close.sync-status:hover {
+  border-color: var(--accent);
 }
 
 .web-github-actions button:hover:not(:disabled) {
@@ -1408,7 +1488,7 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   min-height: 2.75rem;
   padding: 0.55rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--ink);
   font: inherit;
@@ -1445,7 +1525,7 @@ body.background-music-page[data-edit-mode="true"] .home-music-icon path {
   min-height: 2.7rem;
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--glass);
   color: var(--ink);
   cursor: pointer;
@@ -1999,6 +2079,7 @@ code {
   margin-bottom: 5rem;
   padding: 0.35rem;
   border: 1px solid var(--accent);
+  border-radius: 0.45rem;
   background: var(--paper-deep);
   box-shadow: inset 0 0 1.5rem color-mix(in srgb, var(--phosphor-glow) 8%, transparent);
 }
@@ -2007,6 +2088,7 @@ code {
   width: 100%;
   min-width: 30rem;
   border-collapse: collapse;
+  border-radius: 0.45rem;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   text-align: left;
@@ -2156,6 +2238,51 @@ code {
   margin-block: 2rem 5rem;
 }
 
+.note-page.has-inline-graph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.46fr);
+  align-items: start;
+  column-gap: clamp(1rem, 3vw, 2.5rem);
+}
+
+.note-page.has-inline-graph > .note-header {
+  grid-column: 1 / -1;
+}
+
+.note-page.has-inline-graph > .note-sidebar {
+  position: sticky;
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+
+.note-page.has-inline-graph > .editor-overlay,
+.note-page.has-inline-graph > .note-content {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+body[data-edit-mode="true"] .note-page.has-inline-graph {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body[data-edit-mode="true"] .note-page.has-inline-graph > .note-sidebar {
+  display: none;
+}
+
+body[data-edit-mode="true"] .note-page.has-inline-graph > .editor-overlay {
+  grid-column: 1;
+  grid-row: 2;
+  width: min(100%, 84rem);
+  margin: 0 auto 2rem;
+}
+
+body[data-edit-mode="true"] .note-page.has-inline-graph .editor-panel {
+  grid-template-rows: auto minmax(60vh, min(80vh, 58rem));
+}
+
 .note-header-top {
   display: flex;
   align-items: center;
@@ -2172,7 +2299,7 @@ code {
   min-height: 2.5rem;
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--glass-edge);
-  border-radius: 0;
+  border-radius: 0.4rem;
   background: var(--paper-deep);
   color: var(--accent);
   cursor: pointer;
@@ -2225,7 +2352,7 @@ code {
   margin: 0 auto;
   padding: 1rem 1.15rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.45rem;
   background: var(--paper-deep);
   box-shadow: inset 0 0 1rem color-mix(in srgb, var(--phosphor-glow) 10%, transparent);
 }
@@ -2286,7 +2413,7 @@ code {
   overflow-x: auto;
   margin-block: 1.25rem 2rem;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.45rem;
   background: var(--paper-deep);
   box-shadow: 0 0 1.25rem color-mix(in srgb, var(--phosphor-glow) 16%, transparent);
 }
@@ -2371,6 +2498,197 @@ code {
   background: none;
 }
 
+.note-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.note-sidebar[hidden] {
+  display: none;
+}
+
+.file-graph {
+  position: relative;
+  z-index: auto;
+  width: 100%;
+  max-width: 22rem;
+  aspect-ratio: 1;
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0.15rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 0.35rem;
+}
+
+.graph-status {
+  margin: 0;
+  color: var(--status-error);
+  font-size: 0.75rem;
+}
+
+.graph-toc {
+  min-width: 0;
+}
+
+.graph-toc h2 {
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+
+.graph-toc ol {
+  display: grid;
+  gap: 0.3rem;
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.graph-toc li {
+  margin-inline-start: calc(var(--toc-depth, 0) * 0.75rem);
+}
+
+.graph-toc a {
+  color: var(--ink);
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 0.15em;
+}
+
+.graph-toc a:hover {
+  color: var(--accent);
+}
+
+.graph-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 16rem;
+  max-height: 22rem;
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.graph-canvas.is-panning {
+  cursor: grabbing;
+}
+
+.graph-edge {
+  stroke: var(--accent);
+  stroke-opacity: 0.38;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  transition: stroke-opacity 140ms ease, stroke-width 140ms ease;
+}
+
+.graph-edge.is-active {
+  stroke-opacity: 0.9;
+  stroke-width: 2.2;
+}
+
+.graph-edge.is-muted {
+  stroke-opacity: 0.07;
+}
+
+.graph-node {
+  cursor: pointer;
+  outline: none;
+  animation: graph-node-appear 360ms ease both;
+  transition: opacity 140ms ease;
+}
+
+@keyframes graph-node-appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.graph-node circle {
+  fill: var(--paper-deep);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.graph-node text {
+  fill: var(--ink);
+  font: 14px var(--mono);
+}
+
+.graph-node.is-current circle {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 7px var(--phosphor-glow));
+}
+
+.graph-node.is-neighbor circle {
+  fill: color-mix(in srgb, var(--accent) 30%, var(--paper-deep));
+}
+
+.graph-node.is-muted {
+  opacity: 0.18;
+}
+
+.graph-node.is-active circle {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px var(--phosphor-glow));
+}
+
+.graph-node.is-missing circle {
+  stroke-dasharray: 2 3;
+}
+
+.graph-node.is-missing text {
+  fill: var(--muted);
+}
+
+.graph-node:focus-visible circle,
+.graph-node:hover circle {
+  stroke-width: 4;
+}
+
+@media (max-width: 760px) {
+  .note-page.has-inline-graph {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .note-page.has-inline-graph > .note-header,
+  .note-page.has-inline-graph > .note-sidebar,
+  .note-page.has-inline-graph > .editor-overlay,
+  .note-page.has-inline-graph > .note-content {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .note-page.has-inline-graph > .note-sidebar {
+    position: relative;
+    top: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .file-graph {
+    max-width: 22rem;
+  }
+
+}
+
+button,
+input,
+textarea,
+select,
+fieldset,
+.site-header,
+.site-nav,
 .wiki-link {
   color: var(--accent);
   text-decoration: underline;
@@ -2556,6 +2874,23 @@ code {
     gap: 0.35rem;
   }
 
+  .editor-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .editor-header-actions {
+    justify-content: flex-start;
+  }
+
+  .editor-overlay.is-fullscreen {
+    padding: max(0.65rem, env(safe-area-inset-top))
+      max(0.65rem, env(safe-area-inset-right))
+      max(0.65rem, env(safe-area-inset-bottom))
+      max(0.65rem, env(safe-area-inset-left));
+  }
+
   .editor-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2584,7 +2919,7 @@ code {
   }
 
   .web-github-actions button {
-    width: 100%;
+    width: 2.35rem;
   }
 
   .draft-link-actions input {
@@ -2608,7 +2943,8 @@ code {
 
   body,
   .note-page,
-  .editor-panel {
+  .editor-panel,
+  .graph-node {
     animation: none !important;
   }
 

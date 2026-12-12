@@ -1,18 +1,18 @@
 {{ define "main" }}
-  <section class="cursor-stage" aria-label="Search Pascowl pages, notes, and dictionary">
+  <section class="cursor-stage" aria-label="Search Pascowl pages, notes, and Markdown files">
     <div class="home-controls" aria-label="Appearance">
       {{ partial "theme-controls.html" . }}
     </div>
     <aside class="home-dashboard" aria-label="Terminal status">
       <div class="home-dashboard-title"><span class="home-dashboard-indicator"></span>TERMINAL STATUS</div>
       <dl>
-        <div><dt>MODE</dt><dd id="home-search-mode">OMNI SEARCH</dd></div>
+        <div><dt>SCOPE</dt><dd>ALL CONTENT</dd></div>
         <div><dt>INDEX</dt><dd id="home-index-status">STANDBY</dd></div>
         <div><dt>QUERY</dt><dd id="home-query-status">IDLE</dd></div>
       </dl>
     </aside>
     <form class="terminal-form" id="command-form" role="search">
-      <label class="sr-only" for="command-input">Omni-search pages, notes, and dictionary or enter a command</label>
+      <label class="sr-only" for="command-input">Search pages and Markdown files, or enter a command</label>
       <span class="terminal-input-wrap">
         <input
           class="terminal-input"

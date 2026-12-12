@@ -3,7 +3,7 @@
   {{ $dictionaryPages = $dictionaryPages | append .RelPermalink }}
 {{ end }}
 <!doctype html>
-<html lang="{{ site.Language.Locale }}" data-theme="amber" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-dictionary-pages="{{ $dictionaryPages | jsonify }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
+<html lang="{{ site.Language.Locale }}" data-theme="amber" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-home-path="{{ "/" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-dictionary-pages="{{ $dictionaryPages | jsonify }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
   {{ partial "head.html" . }}
   <body class="{{ if .IsHome }}home-page{{ else if .Params.background_music }}background-music-page{{ end }}"{{ if and .File (not .IsHome) }} data-source-path="Content/{{ replace .File.Path "\\" "/" }}"{{ end }}>
     <div class="page-shell">
@@ -12,8 +12,18 @@
         {{ block "main" . }}{{ end }}
       </main>
     </div>
+    <aside class="note-sidebar" id="note-sidebar" aria-label="Note navigation" hidden>
+      <section class="file-graph" id="file-graph" aria-label="Local graph" tabindex="-1">
+          <p class="graph-status" id="graph-status" role="status" aria-live="polite" hidden></p>
+          <svg class="graph-canvas" id="graph-canvas" viewBox="0 0 360 360" role="group" aria-label="Local graph of connected Markdown files" tabindex="0"></svg>
+      </section>
+      <nav class="graph-toc" aria-labelledby="graph-toc-title">
+        <h2 id="graph-toc-title">On this page</h2>
+        <ol id="graph-toc-list"><li>No headings on this page.</li></ol>
+      </nav>
+    </aside>
     {{ if .Params.background_music }}
-      <div class="home-video-background" aria-hidden="true">
+      <div class="home-video-background">
         <div id="home-video-player" data-video-ids="{{ delimit .Params.background_music_videos "," }}"></div>
       </div>
       <button class="home-music-toggle" id="home-music-toggle" type="button" aria-label="Background music is loading" title="Background music is loading" aria-pressed="false" disabled style="opacity: 0.07">
@@ -29,9 +39,9 @@
     {{ end }}
     <div class="crt-phosphor" aria-hidden="true"></div>
     {{ if and .IsHome site.Params.editorApiBase }}{{ partial "auth-control.html" . }}{{ end }}
-    {{ if and .File (not .IsHome) (eq .Kind "section") (or (eq .Section "dictionary") (eq .Section "courses")) }}{{ partial "editor.html" . }}{{ end }}
+    {{ if or .IsHome (and .File (not .IsHome) (eq .Kind "section") (or (eq .Section "dictionary") (eq .Section "courses"))) }}{{ partial "editor.html" . }}{{ end }}
     <p class="mode-status" id="mode-status" role="status" aria-live="polite"></p>
-    {{ if and .File (not .IsHome) (or (eq .Kind "page") (and (eq .Kind "section") (or (eq .Section "dictionary") (eq .Section "courses")))) }}
+    {{ if or .IsHome (and .File (not .IsHome) (or (eq .Kind "page") (and (eq .Kind "section") (or (eq .Section "dictionary") (eq .Section "courses"))))) }}
       {{ with resources.Get "js/editor.bundle.js" | minify | fingerprint }}
         <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
       {{ end }}
@@ -42,10 +52,11 @@
     {{ $courses := site.GetPage "/Courses" }}
     <section class="command-palette" id="new-note-dialog" role="dialog" aria-modal="true" aria-labelledby="new-note-title" hidden>
       <form class="command-palette-panel new-note-form" id="new-note-form">
-        <h2 id="new-note-title">New course note</h2>
-        <label for="new-note-course">Course folder</label>
+        <h2 id="new-note-title">New Markdown file</h2>
+        <label for="new-note-course">Folder under Content/</label>
         <select id="new-note-course" name="course" required>
-          <option value="">Choose a course</option>
+          <option value="">Choose a folder</option>
+          <option value="Content" data-url="{{ "/" | relURL }}">Content/ (root)</option>
           {{ with $courses }}
             {{ range .Sections }}
               <option value="{{ replace .File.Dir "\\" "/" }}" data-url="{{ .RelPermalink }}">{{ .Title }}</option>
@@ -56,7 +67,7 @@
         <input id="new-note-name" name="title" type="text" maxlength="120" placeholder="A new note" autocomplete="off" required>
         <p class="move-file-status" id="new-note-status" role="status" aria-live="polite" hidden></p>
         <div class="move-file-actions">
-          <button class="move-file-button" type="submit">Create note</button>
+          <button class="move-file-button" type="submit">Create file</button>
           <button class="move-file-button move-file-cancel" id="new-note-cancel" type="button">Cancel</button>
         </div>
       </form>

@@ -56,6 +56,22 @@ Vim.defineAction("middleScreen", (cm) => {
   cm.setCursor(position.line, Math.min(current.ch, cm.getLine(position.line).length));
 });
 Vim.mapCommand("gm", "action", "middleScreen", {}, { context: "normal" });
+function scrollCursorIntoView(cm, alignment) {
+  const view = cm.cm6;
+  if (!view) return;
+  view.dispatch({
+    effects: EditorView.scrollIntoView(view.state.selection.main.head, {
+      y: alignment,
+      yMargin: 8,
+    }),
+  });
+}
+Vim.defineAction("centerCursor", (cm) => scrollCursorIntoView(cm, "center"));
+Vim.defineAction("topCursor", (cm) => scrollCursorIntoView(cm, "start"));
+Vim.defineAction("bottomCursor", (cm) => scrollCursorIntoView(cm, "end"));
+Vim.mapCommand("zz", "action", "centerCursor", {}, { context: "normal" });
+Vim.mapCommand("zt", "action", "topCursor", {}, { context: "normal" });
+Vim.mapCommand("zb", "action", "bottomCursor", {}, { context: "normal" });
 
 function readUsage() {
   try {

@@ -56,19 +56,17 @@
   startRandomCrtEffects();
   const dictionaryPages = new Set(JSON.parse(root.dataset.dictionaryPages || "[]")
     .map((path) => new URL(path, document.baseURI).pathname));
-  const homeSearchMode = document.querySelector("#home-search-mode");
   const homeIndexStatus = document.querySelector("#home-index-status");
   const homeQueryStatus = document.querySelector("#home-query-status");
   const themeToggle = document.querySelector("#theme-toggle");
   const modeToggle = document.querySelector("#mode-toggle");
   const homeVideoPlayer = document.querySelector("#home-video-player");
   const homeMusicToggle = document.querySelector("#home-music-toggle");
+  let homeVideoApiPlayer = null;
   const search = document.querySelector("#site-search");
-  const searchLabel = document.querySelector(".search-wrap .sr-only");
   const results = document.querySelector("#search-results");
   const commandForm = document.querySelector("#command-form");
   const commandInput = document.querySelector("#command-input");
-  const commandInputLabel = document.querySelector('label[for="command-input"]');
   const commandOutput = document.querySelector("#command-output");
   const authControl = document.querySelector("#auth-control");
   const authLabel = authControl?.querySelector(".auth-label");
@@ -79,8 +77,10 @@
     const url = new URL(window.location.href);
     const dictionaryTitle = url.searchParams.get("newEntry")?.trim();
     const courseTitle = url.searchParams.get("newNote")?.trim();
+    const rootTitle = url.searchParams.get("newFile")?.trim();
     const dictionaryPath = new URL(root.dataset.dictionaryPath, document.baseURI).pathname.replace(/\/+$/u, "");
     const currentPath = window.location.pathname.replace(/\/+$/u, "");
+    const homePath = new URL(root.dataset.homePath, document.baseURI).pathname.replace(/\/+$/u, "");
     if (!editorInput) return null;
     let title = "";
     let slug = "";
@@ -91,6 +91,10 @@
       title = dictionaryTitle;
       slug = slugify(title);
       filePath = `Content/dictionary/${slug}.md`;
+    } else if (rootTitle && currentPath === homePath) {
+      title = rootTitle;
+      slug = slugify(title);
+      filePath = `Content/${slug}.md`;
     } else if (courseTitle && newNoteCourseSelect) {
       const option = [...newNoteCourseSelect.options].find((item) =>
         item.dataset.url && new URL(item.dataset.url, document.baseURI).pathname.replace(/\/+$/u, "") === currentPath,
@@ -99,7 +103,9 @@
       title = courseTitle;
       slug = slugify(title);
       courseName = option.textContent.trim();
-      filePath = `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
+      filePath = option.value === "Content"
+        ? `Content/${slug}.md`
+        : `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
     } else {
       return null;
     }
@@ -136,7 +142,9 @@
 
     editorInput.value = courseName
       ? `---\ntitle: ${JSON.stringify(title)}\ncourse: ${JSON.stringify(courseName)}\n---\n`
-      : `---\ntitle: ${JSON.stringify(title)}\nkind: entry\n---\n`;
+      : dictionaryTitle
+        ? `---\ntitle: ${JSON.stringify(title)}\nkind: entry\n---\n`
+        : `---\ntitle: ${JSON.stringify(title)}\n---\n`;
     document.body.dataset.sourcePath = filePath;
     document.title = `${title} · pascowl`;
     return { title, slug, sourcePath: filePath, courseName };
@@ -155,11 +163,18 @@
   const editorTitle = document.querySelector("#editor-title");
   const editorMode = document.querySelector("#editor-mode");
   const readableToggle = document.querySelector("#readable-line-length-toggle");
+  const editorFullscreen = document.querySelector("#editor-fullscreen");
+  const editorFilePath = document.querySelector("#editor-file-path");
   const newNoteDialog = document.querySelector("#new-note-dialog");
   const newNoteForm = document.querySelector("#new-note-form");
   const newNoteName = document.querySelector("#new-note-name");
   const newNoteStatus = document.querySelector("#new-note-status");
   const newNoteCancel = document.querySelector("#new-note-cancel");
+  const noteSidebar = document.querySelector("#note-sidebar");
+  const graphPanel = document.querySelector("#file-graph");
+  const graphTocList = document.querySelector("#graph-toc-list");
+  const graphCanvas = document.querySelector("#graph-canvas");
+  const graphStatus = document.querySelector("#graph-status");
   const commandPalette = document.querySelector("#command-palette");
   const commandPaletteInput = document.querySelector("#command-palette-input");
   const commandPaletteList = document.querySelector("#command-palette-list");
@@ -174,6 +189,7 @@
   const editorStatus = document.querySelector("#editor-status");
   const webGitHubActions = document.querySelector("#web-github-actions");
   const githubSaveButton = document.querySelector("#github-save-button");
+  const githubSaveLabel = document.querySelector("#github-save-label");
   const desktopGitActions = document.querySelector("#desktop-git-actions");
   const desktopGitStatus = document.querySelector("#desktop-git-status");
   const desktopCommitMessage = document.querySelector("#desktop-commit-message");
@@ -185,7 +201,9 @@
   const status = document.querySelector("#mode-status");
   const noteEditButton = document.querySelector("#note-edit-button");
   const editorSyncStatus = document.querySelector("#editor-sync-status");
+  const editorCloseButton = document.querySelector("#editor-close");
   const noteTitle = document.querySelector(".note-header h1");
+  const noteFilePath = document.querySelector("#note-file-path");
   const noteCommitStatus = document.querySelector("#note-commit-status");
   const defaultNoteTitle = noteTitle?.textContent || virtualEntry?.title || "";
   const articles = document.querySelectorAll(".note-content");
@@ -194,6 +212,14 @@
   const isDesktop = typeof desktopApi?.invoke === "function";
   const apiBase = (root.dataset.editorApi || "").replace(/\/+$/u, "");
   let sourcePath = document.body.dataset.sourcePath || "";
+  if (editorFilePath) editorFilePath.textContent = sourcePath;
+  const showInlineGraph = notePage && noteSidebar && !/^Content\/about\.md$/iu.test(sourcePath.replace(/\\/gu, "/"));
+  if (showInlineGraph) {
+    const noteHeader = notePage.querySelector(":scope > .note-header");
+    if (noteHeader) noteHeader.after(noteSidebar);
+    noteSidebar.hidden = false;
+    notePage.classList.add("has-inline-graph");
+  }
   const sessionStorageKey = "pascowl-editor-session";
   const authReturnKey = "pascowl-editor-return";
   const commitAfterAuthKey = "pascowl-editor-commit-after-auth";
@@ -212,8 +238,9 @@
   let suppressEditorChanges = false;
   let searchIndex;
   let siteSearchRequest = 0;
-  let searchMode = "omni";
-  let searchModeFeedbackTimer;
+  let graphAnimationFrame = 0;
+  let graphPositionCache = new Map();
+  let graphPinnedNodeIds = new Set();
   let viMode = true;
   let vimInputMode = "normal";
   let vimSelectionAnchor = null;
@@ -348,8 +375,8 @@
       playerVars: {
         autoplay: 1,
         cc_load_policy: 0,
-        controls: 0,
-        disablekb: 1,
+        controls: 1,
+        disablekb: 0,
         fs: 0,
         loop: 1,
         modestbranding: 1,
@@ -362,19 +389,15 @@
       events: {
         onReady(event) {
           player = event.target;
+          homeVideoApiPlayer = player;
           const frame = player.getIframe();
           frame.title = "YouTube background music";
-          frame.tabIndex = -1;
+          frame.tabIndex = 0;
           player.mute();
           player.setVolume(40);
           player.unloadModule("captions");
           player.playVideo();
           setHomeMusicControl(muted);
-        },
-        onStateChange(event) {
-          if (event.data === window.YT.PlayerState.PLAYING) {
-            homeVideoPlayer.closest(".home-video-background")?.setAttribute("data-playing", "true");
-          }
         },
         onError(event) {
           console.error("Could not load the YouTube background music. Player error:", event.data);
@@ -404,6 +427,18 @@
       document.head.append(youtubeApi);
     }
   }
+
+  document.addEventListener("keydown", (event) => {
+    if (!homeVideoPlayer || !homeMusicToggle || event.key.toLocaleLowerCase() !== "m" ||
+        event.repeat || event.ctrlKey || event.metaKey || event.altKey || homeMusicToggle.disabled ||
+        (editorOverlay && !editorOverlay.hidden)) return;
+    const target = event.target;
+    if (target instanceof Element &&
+        target.closest("input, textarea, select, button, a, iframe, [contenteditable='true'], [role='link']")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    homeMusicToggle.click();
+  }, true);
 
   const savedReadableLineLength = localStorage.getItem("transparent-readable-line-length");
   if (savedReadableLineLength === "false") root.dataset.readableLineLength = "false";
@@ -646,6 +681,45 @@
 
   for (const article of articles) linkifyNotes(article);
 
+  function updateTableOfContents() {
+    if (!graphTocList || !noteContent) return;
+    const headings = [...noteContent.querySelectorAll("h2, h3, h4, h5, h6")];
+    graphTocList.replaceChildren();
+    const usedIds = new Set();
+    for (const [index, heading] of headings.entries()) {
+      const generatedId = (heading.textContent || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/gu, "")
+        .toLocaleLowerCase()
+        .replace(/[^a-z0-9]+/gu, "-")
+        .replace(/^-|-$/gu, "");
+      const base = heading.id || generatedId || `section-${index + 1}`;
+      let id = base;
+      let suffix = 2;
+      while (usedIds.has(id)) {
+        id = `${base}-${suffix}`;
+        suffix += 1;
+      }
+      heading.id = id;
+      usedIds.add(id);
+
+      const item = document.createElement("li");
+      item.style.setProperty("--toc-depth", String(Number(heading.tagName.slice(1)) - 2));
+      const link = document.createElement("a");
+      link.href = `#${encodeURIComponent(id)}`;
+      link.textContent = heading.textContent.trim();
+      item.append(link);
+      graphTocList.append(item);
+    }
+    if (!headings.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No headings on this page.";
+      graphTocList.append(empty);
+    }
+  }
+
+  updateTableOfContents();
+
   function markdownTitle(source) {
     const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1] || "";
     const title = frontmatter.match(/^title:\s*(?:"([^"]*)"|'([^']*)'|(.+))\s*$/mu);
@@ -657,10 +731,15 @@
     editorTitle.textContent = markdownTitle(source) || defaultNoteTitle || "Untitled note";
   }
 
+  function updateEditorFilePath() {
+    if (editorFilePath) editorFilePath.textContent = sourcePath;
+  }
+
   function applyDraftToPage(source) {
     if (!noteContent || !editorRuntime) return;
     noteContent.innerHTML = editorRuntime.renderMarkdown(source);
     linkifyNotes(noteContent);
+    updateTableOfContents();
     const title = markdownTitle(source);
     if (noteTitle) noteTitle.textContent = title || defaultNoteTitle;
     if (noteTitle) document.title = `${title || defaultNoteTitle} · pascowl`;
@@ -668,10 +747,12 @@
 
   function setDraftStatus(state, label) {
     draftState = state;
-    if (editorSyncStatus) {
-      editorSyncStatus.dataset.state = state;
-      editorSyncStatus.textContent = label;
+    if (editorCloseButton) {
+      editorCloseButton.dataset.state = state;
+      editorCloseButton.setAttribute("aria-label", `Done editing. Draft status: ${label}.`);
+      editorCloseButton.title = `Done editing · ${label}`;
     }
+    if (editorSyncStatus) editorSyncStatus.textContent = label;
 
     const pendingCommit = state === "committed" || state === "not-pushed" ||
       ["local", "cloud", "error"].includes(state);
@@ -832,7 +913,7 @@
     if (homeQueryStatus) homeQueryStatus.textContent = value;
   }
 
-  function rankSearchResults(index, query, mode = searchMode) {
+  function rankSearchResults(index, query) {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     const compactQuery = compactSearchText(query);
     const terms = normalizedQuery.split(/\s+/u).filter(Boolean);
@@ -840,9 +921,13 @@
     return index.map((item, indexPosition) => {
       const title = item.title.toLocaleLowerCase();
       const initialism = getTitleInitialism(item.title);
-      const searchable = (mode === "files"
-        ? `${item.title} ${item.url}`
-        : `${item.title} ${item.searchable} ${item.section} ${item.url}`).toLocaleLowerCase();
+      const searchable = [
+        item.title,
+        item.searchable,
+        item.section,
+        item.url,
+        item.sourcePath,
+      ].filter((value) => typeof value === "string").join(" ").toLocaleLowerCase();
       const matchingTitleTerms = terms.filter((term) => title.includes(term)).length;
       const matchingTerms = terms.filter((term) => searchable.includes(term)).length;
       let score = 0;
@@ -957,36 +1042,8 @@
   }
 
   function appendSearchSnippet(link, item, query) {
-    if (searchMode === "files") return;
     const snippet = createSearchSnippet(item, query);
     if (snippet) link.append(snippet);
-  }
-
-  function setSearchMode(mode) {
-    searchMode = mode;
-    if (homeSearchMode) homeSearchMode.textContent = mode === "files" ? "NORMAL SEARCH" : "OMNI SEARCH";
-    const label = mode === "files" ? "Search files" : "Omni-search";
-    if (search) {
-      search.placeholder = label;
-      search.setAttribute("aria-label", label);
-    }
-    if (searchLabel) searchLabel.textContent = label;
-    if (commandInput) {
-      commandInput.placeholder = " ";
-      commandInput.title = label;
-      commandInput.setAttribute("aria-label", `${label} or enter a command`);
-    }
-    if (commandInputLabel) commandInputLabel.textContent = `${label} or enter a command`;
-    commandForm?.classList.remove("is-command");
-    setHomeQueryStatus("IDLE");
-    if (status) {
-      window.clearTimeout(searchModeFeedbackTimer);
-      status.textContent = `${mode === "files" ? "FILE SEARCH" : "OMNI-SEARCH"} ACTIVE`;
-      status.classList.add("is-search-mode-feedback", "is-visible");
-      searchModeFeedbackTimer = window.setTimeout(() => {
-        status.classList.remove("is-search-mode-feedback", "is-visible");
-      }, 2200);
-    }
   }
 
   function setEditorStatus(message, state = "") {
@@ -1010,22 +1067,27 @@
     updateGitHubSaveButton();
   }
 
+  function setGitHubSaveLabel(label) {
+    if (githubSaveLabel) githubSaveLabel.textContent = label;
+    else if (githubSaveButton) githubSaveButton.textContent = label;
+    githubSaveButton?.setAttribute("aria-label", label);
+  }
+
   function updateGitHubSaveButton() {
     if (!githubSaveButton) return;
     if (virtualEntry) {
-      githubSaveButton.textContent = "Create on GitHub";
+      setGitHubSaveLabel("Create on GitHub");
       githubSaveButton.title = "Copy this new note and open GitHub to create and commit its Markdown file.";
-      githubSaveButton.disabled = !sourcePath.startsWith("Content/Courses/") &&
-        !sourcePath.startsWith("Content/dictionary/");
+      githubSaveButton.disabled = !sourcePath.startsWith("Content/") || !sourcePath.endsWith(".md");
       return;
     }
     if (!apiBase) {
-      githubSaveButton.textContent = "Edit on GitHub";
+      setGitHubSaveLabel("Edit on GitHub");
       githubSaveButton.title = "Open this Markdown file in GitHub; local edits are copied for you to paste.";
       githubSaveButton.disabled = !sourcePath.startsWith("Content/") || !sourcePath.endsWith(".md");
       return;
     }
-    githubSaveButton.textContent = sessionId ? "Save to GitHub" : "Connect & save";
+    setGitHubSaveLabel(sessionId ? "Save to GitHub" : "Connect & save");
     githubSaveButton.title = sessionId
       ? "Commit this note to pascowl/pascowl.com."
       : "Sign in as pascowl; this draft will be committed after sign-in.";
@@ -1509,9 +1571,23 @@
     editorOpenGeneration += 1;
     if (noteContent) noteContent.hidden = false;
     if (noteEditButton) noteEditButton.hidden = false;
+    editorOverlay.classList.remove("is-fullscreen");
+    editorFullscreen?.setAttribute("aria-pressed", "false");
+    editorFullscreen?.setAttribute("aria-label", "Enter fullscreen editing");
+    if (editorFullscreen) editorFullscreen.title = "Enter fullscreen editing";
     editorOverlay.hidden = true;
     delete document.body.dataset.editMode;
     noteEditButton?.focus({ preventScroll: true });
+  }
+
+  function toggleEditorFullscreen() {
+    if (!editorOverlay || !editorFullscreen) return;
+    const enabled = editorOverlay.classList.toggle("is-fullscreen");
+    const label = enabled ? "Exit fullscreen editing" : "Enter fullscreen editing";
+    editorFullscreen.setAttribute("aria-pressed", String(enabled));
+    editorFullscreen.setAttribute("aria-label", label);
+    editorFullscreen.title = label;
+    window.requestAnimationFrame(() => editorInstance?.measure());
   }
 
   function toggleNoteEditing() {
@@ -1635,7 +1711,15 @@
       return;
     }
     if (virtualEntry) {
-      showCommandMessage("Save this new dictionary entry to the repository before moving it.");
+      showCommandMessage("Save this new Markdown file to the repository before moving it.");
+      return;
+    }
+    if (!isDesktop && !apiBase) {
+      showCommandMessage("Browser file moves need the Cloudflare editor service connected. Use the JPR desktop app now, or deploy and connect the editor service first.");
+      return;
+    }
+    if (!isDesktop && !sessionId) {
+      showCommandMessage("Sign in with the repository owner's GitHub account before moving a file.");
       return;
     }
     if (editorOverlay.hidden) await openEditor();
@@ -1918,6 +2002,8 @@
     const previousPath = sourcePath;
     sourcePath = destination;
     document.body.dataset.sourcePath = destination;
+    updateEditorFilePath();
+    if (noteFilePath) noteFilePath.textContent = destination;
     updateLocationAfterMove(destination);
     if (fileSha) draftBaseSha = fileSha;
     publishedMarkdown = editorInput.value;
@@ -1937,7 +2023,7 @@
 
   async function moveCurrentFile(destination) {
     if (!isDesktop && !apiBase) {
-      throw new Error("File moves require the desktop app or a configured cloud editor. This browser-only draft cannot move a repository file.");
+      throw new Error("Browser file moves need the Cloudflare editor service connected. Use the JPR desktop app now, or deploy and connect the editor service before moving files in this browser.");
     }
     if (!isDesktop && !sessionId) {
       throw new Error("Sign in with the repository owner's GitHub account before moving a file.");
@@ -2289,13 +2375,14 @@
   });
 
   noteEditButton?.addEventListener("click", () => openEditor());
+  editorFullscreen?.addEventListener("click", toggleEditorFullscreen);
   readableToggle?.addEventListener("click", () => {
     const enabled = toggleReadableLineLength();
     const message = `Readable line length ${enabled ? "enabled" : "disabled"}.`;
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
   });
-  document.querySelector("#editor-close")?.addEventListener("click", closeEditor);
+  editorCloseButton?.addEventListener("click", closeEditor);
   editorMode?.addEventListener("click", () => editorInstance?.toggleMode());
   desktopCommitButton?.addEventListener("click", () => commitDesktopNote());
   desktopPushButton?.addEventListener("click", pushDesktopChanges);
@@ -2315,8 +2402,10 @@
     }
   });
 
-  const openLinkedNoteForEditing = new URL(location.href).searchParams.get("edit") === "1";
-  if (virtualEntry) {
+  const currentUrl = new URL(location.href);
+  const openLinkedNoteForEditing = currentUrl.searchParams.get("edit") === "1";
+  const openedFromGraph = currentUrl.searchParams.get("graph") === "1";
+  if (virtualEntry && !openedFromGraph) {
     openEditor();
   } else if (openLinkedNoteForEditing) {
     const target = new URL(location.href);
@@ -2421,13 +2510,15 @@
 
   function openNewNoteDialog(initialTitle = "") {
     if (!newNoteDialog || !newNoteCourseSelect || !newNoteName) {
-      showCommandMessage("New course notes can be created from the homepage or a course page.");
+      showCommandMessage("New Markdown files can be created from the homepage or a course page.");
       return;
     }
     const courseMatch = sourcePath.match(/^Content\/Courses\/([^/]+)\//u);
-    const preferredCourse = courseMatch ? `courses/${courseMatch[1]}/` : "";
+    const preferredCourse = courseMatch ? `Courses/${courseMatch[1]}/` : "";
     newNoteCourseSelect.value = [...newNoteCourseSelect.options]
-      .find((option) => option.value.replace(/\/+$/u, "") === preferredCourse.replace(/\/+$/u, ""))?.value || "";
+      .find((option) => preferredCourse
+        ? option.value.replace(/\/+$/u, "").toLocaleLowerCase() === preferredCourse.replace(/\/+$/u, "").toLocaleLowerCase()
+        : option.value === "Content")?.value || "";
     newNoteName.value = initialTitle;
     newNoteStatus.hidden = true;
     newNoteStatus.textContent = "";
@@ -2443,12 +2534,12 @@
     else noteEditButton?.focus();
   }
 
-  async function createCourseNote(event) {
+  async function createMarkdownFile(event) {
     event.preventDefault();
     const option = newNoteCourseSelect?.selectedOptions[0];
     const title = newNoteName?.value.trim() || "";
     if (!option?.value || !option.dataset.url || !title) {
-      newNoteStatus.textContent = "Choose a course and enter a note title.";
+      newNoteStatus.textContent = "Choose a folder and enter a file title.";
       newNoteStatus.hidden = false;
       return;
     }
@@ -2459,10 +2550,13 @@
       return;
     }
 
-    const filePath = `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
+    const isRootFile = option.value === "Content";
+    const filePath = isRootFile
+      ? `Content/${slug}.md`
+      : `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
     const submitButton = newNoteForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
-    newNoteStatus.textContent = "Checking the course folder…";
+    newNoteStatus.textContent = "Checking the folder…";
     newNoteStatus.hidden = false;
     try {
       const index = await getSearchIndex();
@@ -2471,13 +2565,515 @@
         return;
       }
       const target = new URL(option.dataset.url, document.baseURI);
-      target.searchParams.set("newNote", title);
+      target.searchParams.set(isRootFile ? "newFile" : "newNote", title);
       window.location.assign(target.href);
     } catch (error) {
-      console.error("Could not check the course folder before creating a note:", error);
-      newNoteStatus.textContent = `Could not verify the course folder. ${error.message}`;
+      console.error("Could not check the folder before creating a Markdown file:", error);
+      newNoteStatus.textContent = `Could not verify the folder. ${error.message}`;
     } finally {
       submitButton.disabled = false;
+    }
+  }
+
+  function graphKey(value) {
+    const clean = value.trim().split("|", 1)[0].split("#", 1)[0].split("?", 1)[0];
+    const name = clean.replace(/\\/gu, "/").replace(/\/+$/gu, "").split("/").pop() || clean;
+    return slugify(name.replace(/\.md$/iu, ""));
+  }
+
+  function normalizeGraphPath(value) {
+    const segments = [];
+    for (const segment of value.replace(/\\/gu, "/").split("/")) {
+      if (!segment || segment === ".") continue;
+      if (segment === "..") segments.pop();
+      else segments.push(segment);
+    }
+    return segments.join("/").toLocaleLowerCase();
+  }
+
+  function graphRouteKey(value) {
+    return value.replace(/\/+$/gu, "") || "/";
+  }
+
+  function graphElement(name, attributes = {}) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
+    return element;
+  }
+
+  function graphLinkUrl(node) {
+    const target = new URL(node.url, document.baseURI);
+    target.searchParams.delete("edit");
+    if (node.type === "missing") target.searchParams.set("graph", "1");
+    return target.href;
+  }
+
+  async function renderFileGraph() {
+    if (!graphPanel || !noteSidebar || noteSidebar.hidden || !graphCanvas || !graphStatus) return;
+    if (graphAnimationFrame) window.cancelAnimationFrame(graphAnimationFrame);
+    graphAnimationFrame = 0;
+    graphCanvas.replaceChildren();
+    graphStatus.hidden = true;
+    graphStatus.textContent = "";
+    try {
+      const index = await getSearchIndex();
+      if (noteSidebar.hidden) return;
+      const nodes = index
+        .filter((item) => item.sourcePath?.startsWith("Content/") && item.url && item.title)
+        .map((item) => ({ ...item, id: item.sourcePath, links: Array.isArray(item.links) ? item.links : [] }));
+      const lookup = new Map();
+      const bySourcePath = new Map();
+      const byRoute = new Map();
+      const addLookup = (node) => {
+        bySourcePath.set(normalizeGraphPath(node.sourcePath || node.id), node);
+        if (node.url) {
+          const route = graphRouteKey(new URL(node.url, document.baseURI).pathname);
+          byRoute.set(route, node);
+        }
+        for (const key of [graphKey(node.title), graphKey(node.sourcePath || node.id), graphKey(node.url || "")]) {
+          if (!key) continue;
+          const matches = lookup.get(key) || [];
+          if (!matches.some((item) => item.id === node.id)) matches.push(node);
+          lookup.set(key, matches);
+        }
+      };
+      for (const node of nodes) {
+        addLookup(node);
+      }
+      const resolve = (source, target) => {
+        let cleanTarget = target.trim().split("|", 1)[0].split("#", 1)[0].split("?", 1)[0].trim();
+        if (!cleanTarget) return null;
+        try {
+          cleanTarget = decodeURIComponent(cleanTarget);
+        } catch (error) {
+          if (!(error instanceof URIError)) throw error;
+          console.warn(`Could not decode Markdown graph link "${target}".`, error);
+        }
+        const key = graphKey(cleanTarget);
+        const titleMatches = lookup.get(key) || [];
+        if (!/[\\/]/u.test(cleanTarget) && !/\.md$/iu.test(cleanTarget)) {
+          return titleMatches.find((item) => item.type === "dictionary") || titleMatches[0] || null;
+        }
+
+        const sourceDirectory = (source.sourcePath || source.id).replace(/\\/gu, "/").split("/").slice(0, -1).join("/");
+        const pathTarget = cleanTarget.startsWith("/") || /^Content\//iu.test(cleanTarget)
+          ? cleanTarget.replace(/^\/+/u, "")
+          : `${sourceDirectory}/${cleanTarget}`;
+        const pathMatch = bySourcePath.get(normalizeGraphPath(
+          pathTarget,
+        ));
+        if (pathMatch) return pathMatch;
+        const route = graphRouteKey(new URL(cleanTarget, new URL(source.url, document.baseURI)).pathname);
+        const routeMatch = byRoute.get(route);
+        if (routeMatch) return routeMatch;
+        const matches = titleMatches;
+        return matches.find((item) => item.type === "dictionary") || matches[0] || null;
+      };
+      const ensureTarget = (source, target) => {
+        const existing = resolve(source, target);
+        if (existing) return existing;
+        const title = target.trim().split("|", 1)[0].split("#", 1)[0].trim();
+        const slug = slugify(title);
+        if (!slug) return null;
+        if (/[\\/]/u.test(title) || /\.md$/iu.test(title)) return null;
+        const id = `Content/dictionary/${slug}.md`;
+        const known = nodes.find((node) => node.id === id);
+        if (known) return known;
+        const url = new URL(root.dataset.dictionaryPath, document.baseURI);
+        url.searchParams.set("newEntry", title);
+        const missing = { id, title, url: url.href, links: [], type: "missing" };
+        nodes.push(missing);
+        addLookup(missing);
+        return missing;
+      };
+      const edgeMap = new Map();
+      for (const node of [...nodes]) {
+        for (const target of node.links) {
+          const other = ensureTarget(node, target);
+          if (!other || other.id === node.id) continue;
+          const [a, b] = [node.id, other.id].sort();
+          edgeMap.set(`${a}\u0000${b}`, { source: a, target: b });
+        }
+      }
+
+      const focusId = sourcePath || virtualEntry?.sourcePath || "";
+      let focus = nodes.find((node) => node.id === focusId);
+      if (!focus && virtualEntry) {
+        focus = {
+          id: virtualEntry.sourcePath,
+          title: virtualEntry.title,
+          url: `${window.location.pathname}?newFile=${encodeURIComponent(virtualEntry.title)}`,
+          links: [],
+        };
+        nodes.push(focus);
+        addLookup(focus);
+        const linkPattern = /\[\[([^[\]]+)\]\]/gu;
+        for (const match of editorInput?.value.matchAll(linkPattern) || []) {
+          const other = ensureTarget(focus, match[1]);
+          if (!other || other.id === focus.id) continue;
+          const [a, b] = [focus.id, other.id].sort();
+          edgeMap.set(`${a}\u0000${b}`, { source: a, target: b });
+        }
+      }
+      if (!focus) {
+        graphStatus.textContent = "This page has no Markdown file in Content/.";
+        graphStatus.hidden = false;
+        return;
+      }
+      const allEdges = [...edgeMap.values()];
+      const neighbors = new Map(nodes.map((node) => [node.id, new Set()]));
+      for (const edge of allEdges) {
+        neighbors.get(edge.source)?.add(edge.target);
+        neighbors.get(edge.target)?.add(edge.source);
+      }
+      const included = new Set([focus.id]);
+      let frontier = [focus.id];
+      for (let level = 0; level < 2; level += 1) {
+        const next = [];
+        for (const id of frontier) {
+          for (const neighbor of neighbors.get(id) || []) {
+            const node = nodes.find((item) => item.id === neighbor);
+            if (included.has(neighbor) || !node || node.type === "missing") continue;
+            if (included.size >= 100) continue;
+            included.add(neighbor);
+            next.push(neighbor);
+          }
+        }
+        frontier = next;
+      }
+
+      const visibleNodes = nodes.filter((node) => included.has(node.id));
+      const visibleNodeIds = new Set(visibleNodes.map((node) => node.id));
+      const visibleEdges = allEdges.filter((edge) =>
+        visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target));
+      const width = 360;
+      const height = 360;
+      const center = { x: width / 2, y: height / 2 };
+      const positioned = visibleNodes.map((node, index) => {
+        const angle = (index / Math.max(visibleNodes.length, 1)) * Math.PI * 2;
+        const cached = graphPositionCache.get(node.id);
+        const radius = 80 + (index % 3) * 12;
+        const degree = neighbors.get(node.id)?.size || 0;
+        return {
+          ...node,
+          x: cached?.x ?? (node.id === focus.id ? center.x : center.x + Math.cos(angle) * radius),
+          y: cached?.y ?? (node.id === focus.id ? center.y : center.y + Math.sin(angle) * radius),
+          vx: 0,
+          vy: 0,
+          pinned: graphPinnedNodeIds.has(node.id),
+          radius: Math.min(13, (node.id === focus.id ? 8 : 5) + Math.sqrt(degree) * 2),
+        };
+      });
+      const positions = new Map(positioned.map((node) => [node.id, node]));
+      const viewport = graphElement("g", { class: "graph-viewport" });
+      graphCanvas.append(viewport);
+      const edgeElements = [];
+      for (const edge of visibleEdges) {
+        const path = graphElement("path", { class: "graph-edge", fill: "none" });
+        edgeElements.push({ edge, path });
+        viewport.append(path);
+      }
+      const nodeElements = new Map();
+      for (const node of positioned) {
+        const group = graphElement("g", {
+          class: `graph-node${node.id === focus.id ? " is-current" : ""}${node.type === "missing" ? " is-missing" : ""}`,
+          role: "link",
+          tabindex: "0",
+          "aria-label": `Open ${node.title}`,
+        });
+        group.style.animationDelay = `${Math.min(nodeElements.size * 18, 500)}ms`;
+        group.append(graphElement("circle", { r: node.radius }));
+        const label = graphElement("text", { x: node.radius + 7, y: 4 });
+        label.textContent = node.title;
+        group.append(label);
+        nodeElements.set(node.id, group);
+        const navigate = () => {
+          if (node.id === focus.id) return;
+          window.location.assign(graphLinkUrl(node));
+        };
+        group.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          event.stopPropagation();
+          draggingNode = node;
+          dragPointerStart = { x: event.clientX, y: event.clientY };
+          const point = toGraphPoint(event);
+          dragOffset = { x: node.x - point.x, y: node.y - point.y };
+          pointerDragged = false;
+          group.setPointerCapture(event.pointerId);
+        });
+        group.addEventListener("click", (event) => {
+          if (suppressClickNodeId === node.id) {
+            suppressClickNodeId = "";
+            event.preventDefault();
+            return;
+          }
+          navigate();
+        });
+        group.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            navigate();
+          }
+        });
+        group.addEventListener("pointerenter", () => setActiveNode(node.id));
+        group.addEventListener("pointerleave", () => {
+          if (draggingNode !== node && document.activeElement !== group) setActiveNode(focus.id);
+        });
+        group.addEventListener("focus", () => setActiveNode(node.id));
+        group.addEventListener("blur", () => setActiveNode(focus.id));
+        viewport.append(group);
+      }
+      let zoom = 1;
+      let translateX = 0;
+      let translateY = 0;
+      let panning = null;
+      let draggingNode = null;
+      let dragPointerStart = null;
+      let dragOffset = null;
+      let pointerDragged = false;
+      let suppressClickNodeId = "";
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let alpha = prefersReducedMotion ? 0 : 1;
+
+      const toSvgPoint = (event) => {
+        const point = graphCanvas.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        const matrix = graphCanvas.getScreenCTM();
+        if (!matrix) return center;
+        const transformed = point.matrixTransform(matrix.inverse());
+        return { x: transformed.x, y: transformed.y };
+      };
+      const toGraphPoint = (event) => {
+        const point = toSvgPoint(event);
+        return { x: (point.x - translateX) / zoom, y: (point.y - translateY) / zoom };
+      };
+      const updateViewport = () => {
+        viewport.setAttribute("transform", `translate(${translateX} ${translateY}) scale(${zoom})`);
+      };
+      const updatePositions = () => {
+        for (const { edge, path } of edgeElements) {
+          const a = positions.get(edge.source);
+          const b = positions.get(edge.target);
+          if (!a || !b) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const distance = Math.max(1, Math.hypot(dx, dy));
+          const bend = Math.min(44, Math.max(14, distance * 0.15));
+          const controlX = (a.x + b.x) / 2 - (dy / distance) * bend;
+          const controlY = (a.y + b.y) / 2 + (dx / distance) * bend;
+          path.setAttribute("d", `M ${a.x} ${a.y} Q ${controlX} ${controlY} ${b.x} ${b.y}`);
+        }
+        for (const node of positioned) {
+          nodeElements.get(node.id)?.setAttribute("transform", `translate(${node.x} ${node.y})`);
+          graphPositionCache.set(node.id, { x: node.x, y: node.y });
+        }
+      };
+      const setZoom = (factor, point = center) => {
+        const graphPoint = { x: (point.x - translateX) / zoom, y: (point.y - translateY) / zoom };
+        zoom = Math.min(3.2, Math.max(0.45, zoom * factor));
+        translateX = point.x - graphPoint.x * zoom;
+        translateY = point.y - graphPoint.y * zoom;
+        updateViewport();
+      };
+      const setActiveNode = (nodeId) => {
+        const selected = positions.get(nodeId) || focus;
+        const activeNeighbors = neighbors.get(selected.id) || new Set();
+        for (const [id, element] of nodeElements) {
+          const isActive = id === selected.id;
+          const isNeighbor = activeNeighbors.has(id);
+          element.classList.toggle("is-active", isActive);
+          element.classList.toggle("is-neighbor", isNeighbor);
+          element.classList.toggle("is-muted", !isActive && !isNeighbor && nodeId !== focus.id);
+        }
+        for (const { edge, path } of edgeElements) {
+          const isActive = edge.source === selected.id || edge.target === selected.id;
+          path.classList.toggle("is-active", isActive);
+          path.classList.toggle("is-muted", !isActive && nodeId !== focus.id);
+        }
+      };
+      const scheduleSimulation = () => {
+        if (prefersReducedMotion) {
+          alpha = 0;
+          updatePositions();
+          return;
+        }
+        if (alpha <= 0 || graphAnimationFrame) return;
+        graphAnimationFrame = window.requestAnimationFrame(animate);
+      };
+      const animate = () => {
+        graphAnimationFrame = 0;
+        if (noteSidebar.hidden || document.body.dataset.editMode === "true") return;
+        if (alpha <= 0) {
+          updatePositions();
+          return;
+        }
+        const forces = new Map(positioned.map((node) => [node.id, { x: 0, y: 0 }]));
+        for (let i = 0; i < positioned.length; i += 1) {
+          for (let j = i + 1; j < positioned.length; j += 1) {
+            const a = positioned[i];
+            const b = positioned[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            let distance = Math.hypot(dx, dy);
+            if (distance < 0.01) {
+              dx = 0.1 * (i + 1);
+              dy = 0.1 * (j + 1);
+              distance = Math.hypot(dx, dy);
+            }
+            const repel = 2400 / Math.max(400, distance * distance);
+            const collide = Math.max(0, a.radius + b.radius + 24 - distance) * 0.018;
+            const strength = repel + collide;
+            const forceA = forces.get(a.id);
+            const forceB = forces.get(b.id);
+            forceA.x -= dx / distance * strength;
+            forceA.y -= dy / distance * strength;
+            forceB.x += dx / distance * strength;
+            forceB.y += dy / distance * strength;
+          }
+        }
+        for (const edge of visibleEdges) {
+          const a = positions.get(edge.source);
+          const b = positions.get(edge.target);
+          if (!a || !b) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const distance = Math.max(1, Math.hypot(dx, dy));
+          const strength = (distance - 105) * 0.0032;
+          forces.get(a.id).x += dx / distance * strength;
+          forces.get(a.id).y += dy / distance * strength;
+          forces.get(b.id).x -= dx / distance * strength;
+          forces.get(b.id).y -= dy / distance * strength;
+        }
+
+        for (const node of positioned) {
+          if (node.id === focus.id || node.pinned || node === draggingNode) continue;
+          const force = forces.get(node.id);
+          node.vx = (node.vx + (force.x + (center.x - node.x) * 0.00035) * alpha) * 0.84;
+          node.vy = (node.vy + (force.y + (center.y - node.y) * 0.00035) * alpha) * 0.84;
+          node.x = Math.min(width - 48, Math.max(48, node.x + node.vx));
+          node.y = Math.min(height - 35, Math.max(35, node.y + node.vy));
+        }
+        updatePositions();
+        alpha *= 0.965;
+        if (alpha > 0.025) scheduleSimulation();
+        else {
+          for (const node of positioned) {
+            node.vx = 0;
+            node.vy = 0;
+          }
+        }
+      };
+
+      graphCanvas.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || event.target instanceof Element && event.target.closest(".graph-node")) return;
+        const point = toSvgPoint(event);
+        panning = { pointerId: event.pointerId, x: point.x, y: point.y, translateX, translateY };
+        graphCanvas.setPointerCapture(event.pointerId);
+        graphCanvas.classList.add("is-panning");
+      });
+      graphCanvas.addEventListener("pointermove", (event) => {
+        if (draggingNode && dragPointerStart && dragOffset) {
+          if (Math.hypot(event.clientX - dragPointerStart.x, event.clientY - dragPointerStart.y) > 3) {
+            pointerDragged = true;
+          }
+          const point = toGraphPoint(event);
+          const nextX = Math.min(width - 55, Math.max(55, point.x + dragOffset.x));
+          const nextY = Math.min(height - 35, Math.max(35, point.y + dragOffset.y));
+          const deltaX = nextX - draggingNode.x;
+          const deltaY = nextY - draggingNode.y;
+          draggingNode.x = nextX;
+          draggingNode.y = nextY;
+          draggingNode.vx = 0;
+          draggingNode.vy = 0;
+          const followOffsets = new Map();
+          let frontier = [draggingNode.id];
+          for (const weight of [0.85, 0.5]) {
+            const nextFrontier = [];
+            for (const nodeId of frontier) {
+              for (const neighborId of neighbors.get(nodeId) || []) {
+                if (neighborId === draggingNode.id || followOffsets.has(neighborId) ||
+                    !positions.has(neighborId)) continue;
+                followOffsets.set(neighborId, weight);
+                nextFrontier.push(neighborId);
+              }
+            }
+            frontier = nextFrontier;
+          }
+          for (const [nodeId, weight] of followOffsets) {
+            const connectedNode = positions.get(nodeId);
+            connectedNode.x = Math.min(width - 48, Math.max(48, connectedNode.x + deltaX * weight));
+            connectedNode.y = Math.min(height - 35, Math.max(35, connectedNode.y + deltaY * weight));
+            connectedNode.vx = 0;
+            connectedNode.vy = 0;
+          }
+          updatePositions();
+          return;
+        }
+        if (panning?.pointerId === event.pointerId) {
+          const point = toSvgPoint(event);
+          translateX = panning.translateX + point.x - panning.x;
+          translateY = panning.translateY + point.y - panning.y;
+          updateViewport();
+        }
+      });
+      graphCanvas.addEventListener("pointerup", (event) => {
+        if (draggingNode) {
+          if (pointerDragged) {
+            suppressClickNodeId = draggingNode.id;
+            draggingNode.pinned = true;
+            graphPinnedNodeIds.add(draggingNode.id);
+            alpha = Math.max(alpha, 0.42);
+            scheduleSimulation();
+          }
+          draggingNode = null;
+          dragPointerStart = null;
+          dragOffset = null;
+          pointerDragged = false;
+        }
+        if (panning?.pointerId === event.pointerId) {
+          panning = null;
+          graphCanvas.classList.remove("is-panning");
+        }
+      });
+      graphCanvas.addEventListener("pointercancel", () => {
+        draggingNode = null;
+        dragPointerStart = null;
+        dragOffset = null;
+        panning = null;
+        graphCanvas.classList.remove("is-panning");
+      });
+      graphCanvas.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        setZoom(Math.exp(-event.deltaY * 0.0012), toSvgPoint(event));
+      }, { passive: false });
+      graphCanvas.addEventListener("keydown", (event) => {
+        if (event.target !== graphCanvas) return;
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+          event.preventDefault();
+          const amount = event.shiftKey ? 60 : 28;
+          if (event.key === "ArrowUp") translateY += amount;
+          else if (event.key === "ArrowDown") translateY -= amount;
+          else if (event.key === "ArrowLeft") translateX += amount;
+          else translateX -= amount;
+          updateViewport();
+        } else if (event.key === "+" || event.key === "=") {
+          event.preventDefault();
+          setZoom(1.2);
+        } else if (event.key === "-") {
+          event.preventDefault();
+          setZoom(0.82);
+        }
+      });
+
+      updateViewport();
+      updatePositions();
+      setActiveNode(focus.id);
+      if (!prefersReducedMotion) scheduleSimulation();
+    } catch (error) {
+      console.error("Could not build the Markdown file graph:", error);
+      graphStatus.textContent = `Could not load file connections. ${error.message}`;
+      graphStatus.hidden = false;
     }
   }
 
@@ -2492,7 +3088,7 @@
 
     const command = query.toLocaleLowerCase();
     if (command === ":help" || command === "help") {
-      showCommandMessage("Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. Ctrl+O searches files; Ctrl+Shift+O searches all content. Use :vimium or :normal to toggle navigation. Other commands: :courses, :dictionary, :new/:n, :vi, :mode, :colorscheme; Alt+M moves the current file.");
+      showCommandMessage("Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. In the editor, zz/zt/zb center the cursor line, move it to the top, or move it to the bottom. Ctrl+O opens Search across pages and Markdown files. Use :vimium or :normal to toggle navigation. Other commands: :courses, :dictionary, :new/:n, :vi, :mode, :colorscheme; Alt+M moves the current file.");
       return;
     }
     const newCommand = query.match(/^:(?:new|n)(?:\s+(.+))?$/iu);
@@ -2650,9 +3246,47 @@
     runCommand(value);
   });
   newNoteForm?.addEventListener("submit", (event) => {
-    void createCourseNote(event);
+    void createMarkdownFile(event);
   });
   newNoteCancel?.addEventListener("click", closeNewNoteDialog);
+  if (showInlineGraph && graphPanel) void renderFileGraph();
+  document.addEventListener("keydown", (event) => {
+    if (!homeVideoPlayer || event.code !== "Space" || event.repeat ||
+        event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    if (target instanceof Element &&
+        target.closest("input, textarea, select, button, a, [contenteditable='true'], iframe")) return;
+    if (!homeVideoApiPlayer) return;
+    event.preventDefault();
+    if (homeVideoApiPlayer.getPlayerState() === window.YT.PlayerState.PLAYING) {
+      homeVideoApiPlayer.pauseVideo();
+    } else {
+      homeVideoApiPlayer.playVideo();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    const hasOpenDialog = (commandPalette && !commandPalette.hidden) ||
+      (newNoteDialog && !newNoteDialog.hidden) || (moveFileDialog && !moveFileDialog.hidden);
+    if (hasOpenDialog || linkHintState) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "n") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openNewNoteDialog();
+      return;
+    }
+    const isN = event.code === "KeyN" || event.key.toLocaleLowerCase() === "n";
+    if (!isN || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    if (target instanceof Element &&
+        target.closest("input, textarea, select, .cm-vim-panel, [contenteditable='true']:not(.cm-content)")) return;
+    const isEditorOpen = editorOverlay && !editorOverlay.hidden;
+    const mode = isEditorOpen ? editorInstance?.getMode() : vimInputMode;
+    if (mode !== "normal") return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    openNewNoteDialog();
+  }, true);
 
   function hideCommandSuggestions() {
     if (!commandOutput) return;
@@ -2782,6 +3416,18 @@
   });
 
   search?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && results && !results.hidden) {
+      event.preventDefault();
+      results.hidden = true;
+      return;
+    }
+    if (event.key === "Tab" && results && !results.hidden) {
+      const options = [...results.querySelectorAll(".search-result")];
+      if (!options.length) return;
+      event.preventDefault();
+      options[event.shiftKey ? options.length - 1 : 0].focus();
+      return;
+    }
     if (event.key !== "Enter" || !search.value.trim().startsWith(":")) return;
     event.preventDefault();
     const command = search.value;
@@ -2826,6 +3472,26 @@
   });
 
   search?.addEventListener("focus", () => results.hidden = true);
+  results?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      results.hidden = true;
+      search?.focus();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const options = [...results.querySelectorAll(".search-result")];
+    const current = options.indexOf(document.activeElement);
+    if (current < 0) return;
+    const next = current + (event.shiftKey ? -1 : 1);
+    if (next >= 0 && next < options.length) {
+      event.preventDefault();
+      options[next].focus();
+    } else if (event.shiftKey && current === 0) {
+      event.preventDefault();
+      search?.focus();
+    }
+  });
   document.addEventListener("click", (event) => {
     if (results && !event.target.closest(".header-tools")) results.hidden = true;
   });
@@ -2950,7 +3616,7 @@
   function openLinkHints(openInNewTab) {
     closeLinkHints(false);
     const targets = [...document.querySelectorAll(
-      'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="button"]:not([aria-disabled="true"])',
+      'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [role="button"]:not([aria-disabled="true"])',
     )].filter(isHintTargetVisible);
     if (!targets.length) {
       showCommandMessage("No visible links or buttons to hint.");
@@ -3145,10 +3811,9 @@
       }
       return;
     }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "o") {
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLocaleLowerCase() === "o") {
       event.preventDefault();
       event.stopImmediatePropagation();
-      setSearchMode(event.shiftKey ? "omni" : "files");
       commandSuggestionRequest += 1;
       siteSearchRequest += 1;
       hideCommandSuggestions();
@@ -3348,7 +4013,6 @@
 
     if (event.key === "/") {
       event.preventDefault();
-      setSearchMode("files");
       focusInsertField();
     } else if (event.key === "j") {
       event.preventDefault();

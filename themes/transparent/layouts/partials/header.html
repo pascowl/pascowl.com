@@ -9,8 +9,8 @@
   </nav>
   <div class="header-tools">
     <label class="search-wrap" for="site-search">
-      <span class="sr-only">Omni-search</span>
-      <input id="site-search" type="search" placeholder="Omni-search" aria-label="Omni-search" autocomplete="off">
+      <span class="sr-only">Search pages and Markdown files</span>
+      <input id="site-search" type="search" placeholder="Search" aria-label="Search pages and Markdown files" autocomplete="off">
     </label>
     {{ partial "theme-controls.html" . }}
     {{ with site.Params.editorApiBase }}{{ partial "auth-control.html" $ }}{{ end }}

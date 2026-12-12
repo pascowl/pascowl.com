@@ -2,12 +2,22 @@
   <div class="editor-panel">
     <h2 class="sr-only" id="editor-title">Inline Markdown editor</h2>
     <header class="editor-header">
+      <div class="editor-context">
+        <p class="editor-file-path" id="editor-file-path" aria-live="polite"></p>
+      </div>
       <div class="editor-header-actions">
-        <span class="sync-status" id="editor-sync-status" data-state="published" aria-live="polite">Published · GitHub</span>
         <div class="web-github-actions" id="web-github-actions" hidden>
-          <button id="github-save-button" type="button">Edit on GitHub</button>
+          <button id="github-save-button" type="button" aria-label="Edit on GitHub" title="Edit on GitHub">
+            {{ partial "github-mark.html" . }}
+            <span class="sr-only" id="github-save-label">Edit on GitHub</span>
+          </button>
         </div>
         <button class="editor-icon-button readable-toggle" id="readable-line-length-toggle" type="button" aria-label="Readable line length: on" title="Toggle readable line length" aria-pressed="true">↔</button>
+        <button class="editor-icon-button editor-fullscreen" id="editor-fullscreen" type="button" aria-label="Enter fullscreen editing" title="Enter fullscreen editing" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+          </svg>
+        </button>
         <button class="editor-mode" id="editor-mode" data-mode="normal" type="button" aria-label="Switch Vim mode" title="Tap to switch between Normal and Insert mode">NORMAL</button>
         <div class="desktop-git-actions" id="desktop-git-actions" hidden>
           <span class="sync-status" id="desktop-git-status" data-state="published">Local Git · Clean</span>
@@ -21,7 +31,13 @@
           <input id="draft-link-value" type="url" readonly>
           <button class="draft-link-button" id="draft-link-button" type="button">Copy recovery link</button>
         </div>
-        <button class="editor-icon-button editor-close" id="editor-close" type="button" aria-label="Done editing" title="Done editing">✓</button>
+        <button class="sync-status editor-close" id="editor-close" data-state="published" type="button" aria-label="Done editing. Draft status: Published · GitHub." title="Done editing">
+          <svg class="editor-done-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 12 4 4L19 6"/>
+          </svg>
+          <span class="sr-only">Done editing</span>
+          <span class="sr-only" id="editor-sync-status" aria-live="polite">Published · GitHub</span>
+        </button>
       </div>
     </header>
     <div class="editor-workspace" id="editor-workspace">

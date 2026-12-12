@@ -19,12 +19,33 @@
     {{- else if and (ne $page.Kind "section") (eq $page.Section "courses") -}}
       {{- $type = "notes" -}}
     {{- end -}}
+    {{- $links := slice -}}
+    {{- range findRE `\[\[[^\[\]]+\]\]` $page.RawContent -}}
+      {{- $target := replace (replace . "[[" "") "]]" "" -}}
+      {{- $target = index (split $target "|") 0 -}}
+      {{- $target = index (split $target "#") 0 -}}
+      {{- $target = strings.TrimSpace $target -}}
+      {{- if $target -}}
+        {{- $links = $links | append $target -}}
+      {{- end -}}
+    {{- end -}}
+    {{- range findRE `\[[^\]]+\]\([^)]*\.md[^)]*\)` $page.RawContent -}}
+      {{- $target := replaceRE `^\[[^\]]+\]\(` "" . -}}
+      {{- $target = replaceRE `\)$` "" $target -}}
+      {{- $target = index (split $target "#") 0 -}}
+      {{- $target = index (split $target "?") 0 -}}
+      {{- $target = strings.TrimSpace $target -}}
+      {{- if $target -}}
+        {{- $links = $links | append $target -}}
+      {{- end -}}
+    {{- end -}}
     {
       "title": {{ $page.Title | jsonify }},
       "url": {{ $page.RelPermalink | jsonify }},
       "section": {{ $page.Section | jsonify }},
       "type": {{ $type | jsonify }},
       "sourcePath": {{ $sourcePath | jsonify }},
+      "links": {{ $links | jsonify }},
       "searchable": {{ $searchable | plainify | jsonify }}
     }
   {{- end -}}
