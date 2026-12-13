@@ -315,14 +315,15 @@
 
   const themes = {
     amber: { label: "Default Amber" },
-    ibm: { label: "C:\\ IBM DOS" },
-    green: { label: "Default Green" },
     terminator: { label: "The Terminator" },
   };
   const savedTheme = localStorage.getItem("transparent-theme");
   const savedMode = localStorage.getItem("transparent-mode");
   root.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
   root.dataset.theme = Object.hasOwn(themes, savedTheme) ? savedTheme : "terminator";
+  if (!Object.hasOwn(themes, savedTheme)) {
+    localStorage.setItem("transparent-theme", root.dataset.theme);
+  }
   root.dataset.glitchEffect = root.dataset.theme === "terminator" ? "none" : "crt";
 
   const terminatorRail = document.querySelector("#terminator-system-rail");
@@ -352,7 +353,7 @@
 
 
   function updateThemeButton() {
-    const theme = themes[root.dataset.theme] || themes.amber;
+    const theme = themes[root.dataset.theme] || themes.terminator;
     if (themeToggle) {
       themeToggle.setAttribute("aria-label", `Current colour scheme: ${theme.label}. Click to change.`);
       themeToggle.title = `${theme.label} · click to cycle colour schemes`;
@@ -2177,8 +2178,6 @@
     { id: "toggle-editing", title: "Toggle note editing", detail: "Switch between the note and its Markdown source." },
     { id: "line-length", title: "Toggle readable line length", detail: "Change the note reading column width." },
     { id: "theme-amber", title: "Colour scheme: Default Amber", detail: "Warm amber phosphor." },
-    { id: "theme-ibm", title: "Colour scheme: C:\\ IBM DOS", detail: "Cool blue monochrome phosphor." },
-    { id: "theme-green", title: "Colour scheme: Default Green", detail: "Classic green phosphor." },
     { id: "theme-terminator", title: "Colour scheme: The Terminator", detail: "Skynet black, thermal red and infrared amber." },
     { id: "mode-dark", title: "Appearance: Dark", detail: "Use the dark version of the current colour scheme." },
     { id: "mode-light", title: "Appearance: Light", detail: "Use the light version of the current colour scheme." },
@@ -2224,7 +2223,7 @@
 
   function openCommandPalette() {
     if (!commandPalette || !commandPaletteInput) return;
-    const currentTheme = themes[root.dataset.theme] || themes.amber;
+    const currentTheme = themes[root.dataset.theme] || themes.terminator;
     const currentThemeId = `theme-${root.dataset.theme}`;
     const currentCommand = paletteCommands.find((command) => command.id === currentThemeId);
     if (currentCommand) {
@@ -2238,11 +2237,7 @@
           command.title = `Colour scheme: ${themes[themeName].label}`;
           command.detail = themeName === "terminator"
             ? "Skynet black, thermal red and infrared amber."
-            : themeName === "ibm"
-              ? "Cool blue monochrome phosphor."
-              : themeName === "green"
-                ? "Classic green phosphor."
-                : "Warm amber phosphor.";
+            : "Warm amber phosphor.";
         }
       }
     }
@@ -2934,19 +2929,13 @@
       amber: "amber",
       "default amber": "amber",
       "default-amber": "amber",
-      "c:\\ ibm dos": "ibm",
-      "ibm dos": "ibm",
-      ibm: "ibm",
-      green: "green",
-      "default green": "green",
-      "default-green": "green",
       terminator: "terminator",
       "the terminator": "terminator",
       skynet: "terminator",
     };
     const themeName = schemes[normalized];
     if (!themeName) {
-      const message = "Use :colorscheme amber|ibm|green|terminator, or :mode light|dark.";
+      const message = "Use :colorscheme terminator|amber, or :mode light|dark.";
       if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
       else showCommandMessage(message);
       return;
@@ -3610,12 +3599,12 @@
       return;
     }
     if (command === ":colorscheme" || command === ":theme") {
-      showCommandMessage("Use :colorscheme amber|ibm|green|terminator, or :mode light|dark.");
+      showCommandMessage("Use :colorscheme terminator|amber, or :mode light|dark.");
       return;
     }
     if (command === ":commands" || command === ":palette") {
       if (commandPalette && commandPaletteInput) openCommandPalette();
-      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode light|dark, or :colorscheme amber|ibm|green|terminator.");
+      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode light|dark, or :colorscheme terminator|amber.");
       return;
     }
     if (command === ":readable") {

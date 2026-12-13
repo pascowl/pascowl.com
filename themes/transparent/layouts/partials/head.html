@@ -8,9 +8,10 @@
   <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}">
   <script>
     const savedTheme = localStorage.getItem("transparent-theme");
-    const activeTheme = ["amber", "ibm", "green", "terminator"].includes(savedTheme)
+    const activeTheme = ["amber", "terminator"].includes(savedTheme)
       ? savedTheme
       : "terminator";
+    if (savedTheme !== activeTheme) localStorage.setItem("transparent-theme", activeTheme);
     document.documentElement.dataset.theme = activeTheme;
     document.documentElement.dataset.glitchEffect = activeTheme === "terminator" ? "none" : "crt";
     const savedMode = localStorage.getItem("transparent-mode");
