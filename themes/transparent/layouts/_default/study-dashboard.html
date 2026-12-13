@@ -1,0 +1,78 @@
+{{ define "main" }}
+  {{ $courses := site.GetPage "/Courses" }}
+  <article class="note-page study-dashboard-page">
+    <header class="note-header">
+      <h1>{{ .Title }}</h1>
+      <p class="note-file-path">Local session data · Not synced or encrypted</p>
+    </header>
+    <div class="note-content">
+      <p>Log a session when you choose to study. JPR records only the topic, course, times, linked note, and reflection you provide; it does not track activity in the background. Records stay in this browser profile, are not encrypted, and are not synced. Anyone with access to this browser profile may view them.</p>
+    </div>
+    <div class="study-dashboard" id="study-dashboard">
+      <section class="study-panel" aria-labelledby="study-start-title">
+        <h2 id="study-start-title">Start a session</h2>
+        <form class="study-start-form" id="study-start-form">
+          <label class="study-field" for="study-topic">What are you studying?
+            <input id="study-topic" name="topic" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Macbeth — ambition and kingship" required>
+          </label>
+          <label class="study-field" for="study-course">Course <span>(optional)</span>
+            <select id="study-course" name="course">
+              <option value="">Independent study</option>
+              {{ with $courses }}
+                {{ range .Sections.ByTitle }}
+                  {{ $courseDir := replace .File.Dir "\\" "/" }}
+                  {{ $courseName := path.Base $courseDir }}
+                  <option value="{{ $courseName }}">{{ $courseName }}</option>
+                {{ end }}
+              {{ end }}
+            </select>
+          </label>
+          <button class="move-file-button" type="submit">Start session</button>
+        </form>
+        <section class="study-active-session" id="study-active-session" aria-labelledby="study-active-title" hidden>
+          <h3 id="study-active-title">Session in progress</h3>
+          <p><strong id="study-active-topic"></strong></p>
+          <p class="study-session-meta" id="study-active-meta"></p>
+          <p class="study-session-duration" id="study-active-duration" aria-live="off"></p>
+          <button class="move-file-button" id="study-stop-button" type="button">End session</button>
+        </section>
+      </section>
+
+      <section class="study-stat-grid" aria-label="Study activity over the last seven days">
+        <article class="study-stat">
+          <h2>Sessions</h2>
+          <p id="study-session-count">0</p>
+          <small>completed · started in the last 7 days</small>
+        </article>
+        <article class="study-stat">
+          <h2>Logged time</h2>
+          <p id="study-session-minutes">0 min</p>
+          <small>completed sessions started in the last 7 days</small>
+        </article>
+        <article class="study-stat">
+          <h2>Topics</h2>
+          <p id="study-topic-count">0</p>
+          <small>distinct topics · last 7 days</small>
+        </article>
+      </section>
+      <p class="study-metric-note">These are self-recorded activity totals, not a score for learning or efficiency. The timer runs until you end a session, so stop it when you take a break. JPR does not yet measure recall or retention.</p>
+      <p class="move-file-status study-status" id="study-status" role="status" aria-live="polite" hidden></p>
+
+      <section class="study-history" aria-labelledby="study-history-title">
+        <div class="study-history-heading">
+          <div>
+            <p class="settings-kicker">LOCAL JOURNAL</p>
+            <h2 id="study-history-title">Recent sessions</h2>
+          </div>
+          <div class="study-data-actions">
+            <button class="move-file-button move-file-cancel" id="study-export" type="button">Export JSON</button>
+            <button class="move-file-button move-file-cancel" id="study-import" type="button">Import JSON</button>
+          </div>
+        </div>
+        <p class="study-session-meta">Export includes completed sessions; importing merges records by ID. The active session remains on this device.</p>
+        <ol class="study-session-list" id="study-session-list"></ol>
+      </section>
+    </div>
+  </article>
+  {{ partial "editor.html" . }}
+{{ end }}

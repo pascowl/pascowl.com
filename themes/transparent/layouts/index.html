@@ -3,13 +3,25 @@
     <div class="home-controls" aria-label="Appearance">
       {{ partial "theme-controls.html" . }}
     </div>
-    <aside class="home-dashboard" aria-label="Terminal status">
+    <aside class="home-dashboard" aria-label="Local activity dashboard">
       <div class="home-dashboard-title"><span class="home-dashboard-indicator"></span>TERMINAL STATUS</div>
       <dl>
-        <div><dt>SCOPE</dt><dd>ALL CONTENT</dd></div>
-        <div><dt>INDEX</dt><dd id="home-index-status">STANDBY</dd></div>
+        <div><dt>INDEX</dt><dd id="home-index-status">LOADING</dd></div>
         <div><dt>QUERY</dt><dd id="home-query-status">IDLE</dd></div>
+        <div><dt>SESSION</dt><dd id="home-study-status">IDLE</dd></div>
+        <div><dt>RECENT</dt><dd id="home-recent-count">0 PAGES</dd></div>
       </dl>
+      <p class="home-session-topic" id="home-session-topic" hidden></p>
+      <section class="home-recent" aria-labelledby="home-recent-title">
+        <div class="home-recent-heading">
+          <h2 id="home-recent-title">RECENTLY OPENED · THIS DEVICE</h2>
+          <button id="home-recent-clear" type="button" aria-label="Clear locally stored recent pages">CLEAR</button>
+        </div>
+        <ol id="home-recent-list" aria-live="polite">
+          <li>Open a note to start local history.</li>
+        </ol>
+        <p class="home-recent-status" id="home-recent-status" role="status" aria-live="polite"></p>
+      </section>
     </aside>
     <form class="terminal-form" id="command-form" role="search">
       <label class="sr-only" for="command-input">Search pages and Markdown files, or enter a command</label>
@@ -31,11 +43,13 @@
       </span>
     </form>
     <div class="terminal-output" id="command-output" aria-live="polite" hidden></div>
-    <a class="home-about-link" href="{{ "about/" | relURL }}" aria-label="About Pascowl" title="About Pascowl">
+    {{ $version := site.Params.version | default "0.1.0" }}
+    <a class="home-about-link" href="{{ "about/" | relURL }}" aria-label="About Pascowl, version {{ $version }}" title="About Pascowl, version {{ $version }}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9"/>
         <path d="M12 11v5m0-8h.01"/>
       </svg>
+      <span class="home-version" data-text="v{{ $version }}" aria-hidden="true">v{{ $version }}</span>
     </a>
   </section>
 {{ end }}

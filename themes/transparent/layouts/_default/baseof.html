@@ -3,7 +3,7 @@
   {{ $dictionaryPages = $dictionaryPages | append .RelPermalink }}
 {{ end }}
 <!doctype html>
-<html lang="{{ site.Language.Locale }}" data-theme="amber" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-home-path="{{ "/" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-dictionary-pages="{{ $dictionaryPages | jsonify }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
+<html lang="{{ site.Language.Locale }}" data-theme="terminator" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-home-path="{{ "/" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-study-path="{{ "study/" | relURL }}" data-dictionary-pages="{{ $dictionaryPages | jsonify }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
   {{ partial "head.html" . }}
   <body class="{{ if .IsHome }}home-page{{ else if .Params.background_music }}background-music-page{{ end }}"{{ if and .File (not .IsHome) }} data-source-path="Content/{{ replace .File.Path "\\" "/" }}"{{ end }}>
     <div class="page-shell">
@@ -12,10 +12,22 @@
         {{ block "main" . }}{{ end }}
       </main>
     </div>
-    <aside class="note-sidebar" id="note-sidebar" aria-label="Note navigation" hidden>
-      <section class="file-graph" id="file-graph" aria-label="Local graph" tabindex="-1">
+    <aside class="content-sidebar" id="content-sidebar" aria-label="Content folders" hidden>
+      <nav class="content-tree" aria-label="Content folders">
+        <details class="content-tree-disclosure" id="content-tree-disclosure" open>
+          <summary>Content</summary>
+          <ul class="content-tree-list" id="content-tree-list">
+            <li class="content-tree-loading" role="status">Loading notes...</li>
+          </ul>
+        </details>
+      </nav>
+    </aside>
+    <aside class="graph-sidebar" id="graph-sidebar" aria-label="Graph and page navigation" hidden>
+      <section class="graph-details" aria-label="Local link graph">
+        <section class="file-graph" id="file-graph" aria-label="Local graph" tabindex="-1">
           <p class="graph-status" id="graph-status" role="status" aria-live="polite" hidden></p>
           <svg class="graph-canvas" id="graph-canvas" viewBox="0 0 360 360" role="group" aria-label="Local graph of connected Markdown files" tabindex="0"></svg>
+        </section>
       </section>
       <nav class="graph-toc" aria-labelledby="graph-toc-title">
         <h2 id="graph-toc-title">On this page</h2>

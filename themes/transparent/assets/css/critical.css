@@ -1,8 +1,15 @@
 :root {
   color-scheme: dark;
-  background: #100b05;
-  color: #f3dfb8;
-  font-family: Consolas, "Liberation Mono", monospace;
+  background: #08090a;
+  color: #e4e7e5;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+:root[data-theme="terminator"] {
+  color-scheme: dark;
+  background: #08090a;
+  color: #e4e7e5;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
 
 * {
@@ -13,8 +20,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: #100b05;
-  color: #f3dfb8;
+  background: #08090a;
+  color: #e4e7e5;
   font-family: inherit;
 }
 
@@ -57,20 +64,28 @@ input {
 
 .home-dashboard {
   position: absolute;
-  top: 1.6rem;
-  left: clamp(1rem, 3vw, 2.25rem);
-  z-index: 0;
-  width: 10.5rem;
+  top: 1.25rem;
+  left: 50%;
+  z-index: 3;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: 0.9rem;
+  border: 1px solid rgb(180 186 184 / 20%);
+  border-radius: 0.8rem;
+  background: rgb(8 9 10 / 20%);
+  backdrop-filter: blur(16px) saturate(118%);
+  -webkit-backdrop-filter: blur(16px) saturate(118%);
   font-family: inherit;
   font-size: 0.55rem;
   letter-spacing: 0.08em;
-  opacity: 0.64;
-  pointer-events: none;
+  text-align: center;
+  pointer-events: auto;
+  transform: translateX(-50%);
 }
 
 .home-dashboard-title {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
   margin-bottom: 0.55rem;
   font-size: 0.58rem;
@@ -84,19 +99,80 @@ input {
 
 .home-dashboard dl {
   display: grid;
-  gap: 0.2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
   margin: 0;
-  padding-left: 0.85rem;
+  padding: 0;
 }
 
 .home-dashboard dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.3rem;
+  border: 1px solid rgb(180 186 184 / 12%);
 }
 
 .home-dashboard dd {
   margin: 0;
+}
+
+.home-recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.home-recent-heading h2 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.home-recent-heading button {
+  padding: 0.2rem 0.35rem;
+  border: 1px solid rgb(180 186 184 / 25%);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: inherit;
+}
+
+.home-recent ol {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.home-recent li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.home-recent a {
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-recent time {
+  flex: 0 0 auto;
+  opacity: 0.72;
+}
+
+.home-session-topic {
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .home-controls {
@@ -177,7 +253,7 @@ input {
 
 .home-about-link {
   position: fixed;
-  bottom: 1rem;
+  bottom: 1.75rem;
   left: 50%;
   z-index: 4;
   display: grid;
@@ -192,8 +268,22 @@ input {
   height: 1rem;
 }
 
+.home-version {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  font: 0.55rem/1 monospace;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 @media (max-width: 700px) {
   .home-dashboard {
-    display: none;
+    top: 0.65rem;
+    left: 50%;
+    width: min(27rem, calc(100vw - 1.5rem));
+    padding: 0.65rem;
+    transform: translateX(-50%);
   }
 }

@@ -36,6 +36,7 @@ Vim.defineEx("new", "n", () => exActions.newNote?.());
 Vim.defineEx("vi", "vi", () => exActions.newNote?.());
 Vim.defineEx("usage", "usage", () => exActions.usage?.());
 Vim.defineEx("cu", "cu", () => exActions.clearUsage?.());
+Vim.defineEx("study", "study", (_cm, params) => exActions.study?.(params.argString));
 Vim.defineEx("download", "download", () => exActions.download?.());
 Vim.defineEx("colorscheme", "colo", (_cm, params) => exActions.colorscheme?.(params.argString));
 Vim.defineEx("mode", "mode", (_cm, params) => exActions.mode?.(params.argString));

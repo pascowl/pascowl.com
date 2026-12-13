@@ -13,6 +13,7 @@ enableGitInfo = true
 [params]
   description = "Open notes for English language and literature."
   editorApiBase = ""
+  version = "0.1.0"
 
 [menu]
   [[menu.main]]
@@ -23,6 +24,14 @@ enableGitInfo = true
     name = "Dictionary"
     pageRef = "/dictionary"
     weight = 20
+  [[menu.main]]
+    name = "Study"
+    pageRef = "/study"
+    weight = 30
+  [[menu.main]]
+    name = "Roadmap"
+    pageRef = "/roadmap"
+    weight = 40
 
 [markup.goldmark.renderer]
   unsafe = false

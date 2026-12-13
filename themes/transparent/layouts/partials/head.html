@@ -2,18 +2,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{ .Description | default site.Params.description }}">
-  <meta name="theme-color" content="#f2f2f2">
+  <meta name="theme-color" content="#08090a">
   <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
-  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
-  <link rel="icon" type="image/png" sizes="1024x1024" href="{{ "JPR.png" | relURL }}">
+  <link rel="icon" type="image/svg+xml" href="{{ "favicon-terminator.svg" | relURL }}">
   <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}">
   <script>
     const savedTheme = localStorage.getItem("transparent-theme");
-    if (["amber", "ibm", "green", "terminator"].includes(savedTheme)) {
-      document.documentElement.dataset.theme = savedTheme;
-    }
-    document.documentElement.dataset.glitchEffect =
-      savedTheme === "terminator" ? "none" : "crt";
+    const activeTheme = ["amber", "ibm", "green", "terminator"].includes(savedTheme)
+      ? savedTheme
+      : "terminator";
+    document.documentElement.dataset.theme = activeTheme;
+    document.documentElement.dataset.glitchEffect = activeTheme === "terminator" ? "none" : "crt";
     const savedMode = localStorage.getItem("transparent-mode");
     document.documentElement.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
   </script>
