@@ -7,6 +7,11 @@
       <a href="{{ .URL | relURL }}"{{ if $.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>
     {{ end }}
   </nav>
+  <div class="terminator-system-rail" id="terminator-system-rail" aria-label="Terminator system telemetry" hidden>
+    <span><b>MODEL</b><strong id="terminator-system-status">T-800</strong></span>
+    <span><b>VIS</b><strong id="terminator-link-status">1984</strong></span>
+    <time id="terminator-system-time" datetime="">00:00:00</time>
+  </div>
   <div class="header-tools">
     <label class="search-wrap" for="site-search">
       <span class="sr-only">Search pages and Markdown files</span>

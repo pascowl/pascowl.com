@@ -89,6 +89,35 @@
   --status-pushed: #a4efab;
 }
 
+:root[data-theme="terminator"] {
+  color-scheme: dark;
+  --paper: #0b0d0e;
+  --paper-deep: #111416;
+  --ink: #dde2e3;
+  --muted: #8e989b;
+  --line: rgb(177 188 191 / 16%);
+  --glass: rgb(188 198 200 / 3%);
+  --glass-strong: rgb(188 198 200 / 7%);
+  --accent: #d84b3a;
+  --accent-warm: #c6a56a;
+  --accent-soft: rgb(216 75 58 / 10%);
+  --selection: rgb(216 75 58 / 22%);
+  --glass-edge: rgb(177 188 191 / 17%);
+  --cursor: #cfd6d7;
+  --phosphor-glow: rgb(216 75 58 / 18%);
+  --crt-edge: rgb(3 5 6 / 70%);
+  --mode-visual: #d9a45d;
+  --mode-insert: #65aebb;
+  --vim-cursor: #cfd6d7;
+  --status-cloud: #83c8ff;
+  --status-pushed: #71d3a3;
+  --status-uncommitted: #ff8a72;
+  --status-error: #ff4d42;
+  --type-pages: #76c7e8;
+  --type-notes: #f4a261;
+  --type-dictionary: #71d3a3;
+}
+
 :root[data-mode="light"][data-theme="amber"] {
   color-scheme: light;
   --paper: #f7f1e7;
@@ -156,6 +185,31 @@
   --cursor: var(--accent);
   --phosphor-glow: rgb(53 124 73 / 30%);
   --crt-edge: rgb(19 41 23 / 13%);
+  --mode-visual: #a33e49;
+  --mode-insert: #287452;
+  --status-cloud: #315f8a;
+  --status-pushed: #367144;
+  --status-uncommitted: #b52c58;
+  --status-error: #a03c32;
+}
+
+:root[data-mode="light"][data-theme="terminator"] {
+  color-scheme: light;
+  --paper: #edf0ef;
+  --paper-deep: #e3e7e6;
+  --ink: #242829;
+  --muted: #687174;
+  --line: rgb(74 84 87 / 18%);
+  --glass: rgb(74 84 87 / 4%);
+  --glass-strong: rgb(74 84 87 / 8%);
+  --accent: #a83d32;
+  --accent-warm: #86683d;
+  --accent-soft: rgb(168 61 50 / 10%);
+  --selection: rgb(168 61 50 / 18%);
+  --glass-edge: rgb(74 84 87 / 19%);
+  --cursor: #34393a;
+  --phosphor-glow: rgb(168 61 50 / 18%);
+  --crt-edge: rgb(30 36 37 / 12%);
   --mode-visual: #a33e49;
   --mode-insert: #287452;
   --status-cloud: #315f8a;
@@ -878,6 +932,287 @@ input {
 #mode-toggle[data-mode-icon="light"] [data-mode-icon="light"],
 #mode-toggle[data-mode-icon="dark"] [data-mode-icon="dark"] {
   display: block;
+}
+
+.terminator-system-rail {
+  position: absolute;
+  right: 0.35rem;
+  bottom: -1.05rem;
+  z-index: 4;
+  display: flex;
+  height: 1.05rem;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--muted);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.terminator-system-rail[hidden] {
+  display: none;
+}
+
+.terminator-system-rail span {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.terminator-system-rail b {
+  color: var(--accent-warm);
+  font-weight: 500;
+}
+
+.terminator-system-rail strong,
+.terminator-system-rail time {
+  color: var(--accent);
+  font-weight: 600;
+  font-style: normal;
+}
+
+:root[data-theme="terminator"] .graph-node.is-hot circle {
+  fill: var(--accent);
+  stroke: #ff7a67;
+}
+
+:root[data-theme="terminator"] .graph-node.is-warm circle {
+  fill: color-mix(in srgb, var(--accent-warm) 48%, var(--paper-deep));
+  stroke: var(--accent-warm);
+}
+
+:root[data-theme="terminator"] .graph-node.is-cold circle {
+  fill: color-mix(in srgb, #829198 24%, var(--paper-deep));
+  stroke: #829198;
+}
+
+:root[data-theme="terminator"] .graph-signal {
+  fill: var(--accent-warm);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  opacity: 0.82;
+}
+
+:root[data-theme="terminator"] .graph-edge {
+  stroke: #a9b2b5;
+  stroke-opacity: 0.32;
+}
+
+:root[data-theme="terminator"] .graph-edge.is-active {
+  stroke: var(--accent);
+  stroke-opacity: 0.88;
+}
+
+
+.settings-page {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+}
+
+.settings-content {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.22fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--paper-deep) 76%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-edge) 55%, transparent);
+}
+
+.settings-section-heading {
+  min-width: 0;
+}
+
+.settings-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+}
+
+.settings-section h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.theme-option,
+.mode-option {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--glass);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.theme-option {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 4.5rem;
+  gap: 0.75rem;
+  padding: 0.55rem;
+}
+
+.theme-option:hover,
+.theme-option.is-active,
+.mode-option:hover,
+.mode-option.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 1.1rem color-mix(in srgb, var(--phosphor-glow) 12%, transparent);
+}
+
+.theme-option-swatch {
+  position: relative;
+  display: block;
+  width: 3.25rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 0.35rem;
+  background: #100b05;
+}
+
+.theme-swatch-amber {
+  background: linear-gradient(135deg, #100b05 0 58%, #ffbd5b 58 62%, #191108 62%);
+}
+
+.theme-swatch-ibm {
+  background: linear-gradient(135deg, #080d17 0 58%, #7eb8ff 58 62%, #0e1625 62%);
+}
+
+.theme-swatch-green {
+  background: linear-gradient(135deg, #06120b 0 58%, #79e58d 58 62%, #0b1c11 62%);
+}
+
+.theme-swatch-terminator {
+  background:
+    linear-gradient(135deg, transparent 0 58%, rgb(244 162 97 / 75%) 58 62%, transparent 62%),
+    radial-gradient(circle at 68% 32%, rgb(255 59 48 / 50%), transparent 0.22rem),
+    linear-gradient(145deg, #08090a 0 48%, #1b2022 48 68%, #08090a 68%);
+}
+
+.thermal-target {
+  position: absolute;
+  inset: 0.75rem;
+  border: 1px solid rgb(255 59 48 / 70%);
+  border-radius: 50%;
+  box-shadow: 0 0 0.55rem rgb(255 59 48 / 42%);
+}
+
+.thermal-target::before,
+.thermal-target::after {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  content: "";
+  background: rgb(255 59 48 / 68%);
+  transform: translate(-50%, -50%);
+}
+
+.thermal-target::before {
+  width: 1.55rem;
+  height: 1px;
+}
+
+.thermal-target::after {
+  width: 1px;
+  height: 1.55rem;
+}
+
+.theme-option-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.theme-option-copy strong,
+.mode-option strong {
+  font-size: 0.86rem;
+}
+
+.theme-option-copy small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.mode-option {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.mode-option svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--accent);
+}
+
+.settings-control-stack {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.intensity-options,
+.motion-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.intensity-options legend,
+.motion-options legend {
+  margin-bottom: 0.45rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.intensity-options .mode-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.intensity-options .mode-option,
+.motion-options .mode-option {
+  justify-content: center;
+  min-height: 2.75rem;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .settings-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .theme-options,
+  .mode-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .auth-control {
@@ -2966,5 +3301,314 @@ fieldset,
 
   .block-cursor {
     animation: none;
+  }
+}
+
+:root[data-theme="terminator"] body {
+  background: var(--paper);
+  text-shadow: none;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+:root[data-theme="terminator"] body::before,
+:root[data-theme="terminator"] body::after,
+:root[data-theme="terminator"] .crt-phosphor {
+  display: none;
+}
+
+:root[data-theme="terminator"] .page-shell {
+  width: min(100% - 3rem, 92rem);
+}
+
+:root[data-theme="terminator"] .site-header {
+  min-height: 4.5rem;
+  border: 1px solid var(--line);
+  border-width: 0 0 1px;
+  background: color-mix(in srgb, var(--paper-deep) 96%, transparent);
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .site-nav a {
+  min-height: 2.25rem;
+  align-content: center;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+
+:root[data-theme="terminator"] .site-nav a:hover,
+:root[data-theme="terminator"] .site-nav a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+:root[data-theme="terminator"] .search-wrap input,
+:root[data-theme="terminator"] .theme-toggle,
+:root[data-theme="terminator"] .theme-option,
+:root[data-theme="terminator"] .mode-option,
+:root[data-theme="terminator"] .settings-section,
+:root[data-theme="terminator"] .editor-icon-button,
+:root[data-theme="terminator"] .editor-mode,
+:root[data-theme="terminator"] .sync-status,
+:root[data-theme="terminator"] .note-edit-button,
+:root[data-theme="terminator"] .command-palette-panel,
+:root[data-theme="terminator"] .command-palette-panel > input,
+:root[data-theme="terminator"] .command-palette-item {
+  border-radius: 0.18rem;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .search-wrap input {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+:root[data-theme="terminator"] .search-wrap input:focus {
+  border-color: var(--accent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  outline-offset: 1px;
+}
+
+:root[data-theme="terminator"] .theme-toggle,
+:root[data-theme="terminator"] .editor-icon-button {
+  background: var(--paper-deep);
+  color: var(--muted);
+}
+
+:root[data-theme="terminator"] .theme-toggle:hover,
+:root[data-theme="terminator"] .theme-toggle:focus-visible,
+:root[data-theme="terminator"] .editor-icon-button:hover,
+:root[data-theme="terminator"] .editor-icon-button:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: none;
+  outline: none;
+}
+
+:root[data-theme="terminator"] .terminator-system-rail {
+  right: 0.25rem;
+  bottom: -1.15rem;
+  height: 1.15rem;
+  border-left: 2px solid var(--accent);
+  padding-left: 0.45rem;
+  color: var(--muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .terminator-system-rail b,
+:root[data-theme="terminator"] .terminator-system-rail strong,
+:root[data-theme="terminator"] .terminator-system-rail time {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+:root[data-theme="terminator"] .terminator-system-rail strong:first-of-type {
+  color: var(--accent-warm);
+}
+
+:root[data-theme="terminator"] .settings-section {
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .theme-option:hover,
+:root[data-theme="terminator"] .theme-option.is-active,
+:root[data-theme="terminator"] .mode-option:hover,
+:root[data-theme="terminator"] .mode-option.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .theme-swatch-terminator {
+  border-color: var(--glass-edge);
+  background:
+    linear-gradient(90deg, #1a1d1e 0 68%, #d84b3a 68 76%, #c6a56a 76 84%, #1a1d1e 84%);
+}
+
+:root[data-theme="terminator"] .thermal-target {
+  border: 1px solid #d84b3a;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .thermal-target::before,
+:root[data-theme="terminator"] .thermal-target::after {
+  background: #d84b3a;
+}
+
+:root[data-theme="terminator"] .note-header h1,
+:root[data-theme="terminator"] .note-content,
+:root[data-theme="terminator"] .settings-page,
+:root[data-theme="terminator"] .editor-panel {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .note-file-path,
+:root[data-theme="terminator"] .note-meta,
+:root[data-theme="terminator"] .graph-toc,
+:root[data-theme="terminator"] .sync-status,
+:root[data-theme="terminator"] .editor-file-path {
+  font-family: "Cascadia Code", Consolas, monospace;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .note-header h1 {
+  font-weight: 560;
+  letter-spacing: -0.025em;
+}
+
+:root[data-theme="terminator"] .note-content a,
+:root[data-theme="terminator"] .graph-toc a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+:root[data-theme="terminator"] .editor-panel,
+:root[data-theme="terminator"] .editor-pane,
+:root[data-theme="terminator"] .cm-editor,
+:root[data-theme="terminator"] .editor-overlay {
+  border-radius: 0.18rem;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .editor-mode {
+  border-radius: 0.18rem;
+  background: var(--paper-deep);
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .editor-mode[data-mode="visual"] {
+  border-color: var(--mode-visual);
+  background: color-mix(in srgb, var(--mode-visual) 10%, var(--paper-deep));
+  color: var(--mode-visual);
+}
+
+:root[data-theme="terminator"] .editor-mode[data-mode="insert"] {
+  border-color: var(--mode-insert);
+  background: color-mix(in srgb, var(--mode-insert) 9%, var(--paper-deep));
+  color: var(--mode-insert);
+}
+
+:root[data-theme="terminator"][data-vim-mode="normal"] {
+  --vim-cursor: #cfd6d7;
+  --cursor: #cfd6d7;
+}
+
+:root[data-theme="terminator"][data-vim-mode="visual"] {
+  --vim-cursor: #d9a45d;
+  --cursor: #d9a45d;
+}
+
+:root[data-theme="terminator"][data-vim-mode="insert"] {
+  --vim-cursor: #65aebb;
+  --cursor: #65aebb;
+}
+
+:root[data-theme="terminator"] .cm-content,
+:root[data-theme="terminator"] .cm-vimCursor,
+:root[data-theme="terminator"] .block-cursor,
+:root[data-theme="terminator"] .terminal-input {
+  text-shadow: none;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .cm-activeLine,
+:root[data-theme="terminator"] .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--cursor) 7%, transparent) !important;
+}
+
+:root[data-theme="terminator"] .cm-cursor,
+:root[data-theme="terminator"] .cm-vimCursor {
+  border-left-color: var(--cursor) !important;
+  background: var(--cursor);
+  box-shadow: none;
+  opacity: 1;
+}
+
+:root[data-theme="terminator"] .file-graph,
+:root[data-theme="terminator"] .graph-canvas {
+  border-radius: 0.18rem;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .file-graph {
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+  padding: 0.35rem;
+}
+
+:root[data-theme="terminator"] .graph-node.is-hot circle {
+  fill: var(--accent);
+  stroke: #ec7a68;
+  filter: none;
+}
+
+:root[data-theme="terminator"] .graph-node.is-warm circle {
+  fill: color-mix(in srgb, var(--accent-warm) 38%, var(--paper-deep));
+  stroke: var(--accent-warm);
+  filter: none;
+}
+
+:root[data-theme="terminator"] .graph-node.is-cold circle {
+  fill: color-mix(in srgb, #879398 18%, var(--paper-deep));
+  stroke: #879398;
+  filter: none;
+}
+
+:root[data-theme="terminator"] .graph-signal {
+  fill: var(--muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 7.5px;
+  opacity: 1;
+}
+
+:root[data-theme="terminator"] .graph-edge {
+  stroke: #879398;
+  stroke-opacity: 0.28;
+}
+
+:root[data-theme="terminator"] .graph-edge.is-active {
+  stroke: var(--accent);
+  stroke-opacity: 0.82;
+  stroke-width: 1.8;
+}
+
+:root[data-theme="terminator"] .command-palette {
+  background: rgb(5 7 8 / 82%);
+  backdrop-filter: blur(8px);
+}
+
+:root[data-theme="terminator"] .command-palette-panel {
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+}
+
+:root[data-theme="terminator"] .command-palette-item[aria-selected="true"] {
+  border-color: var(--line);
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+  outline: none;
+}
+
+@media (max-width: 700px) {
+  :root[data-theme="terminator"] .page-shell {
+    width: min(100% - 1.5rem, 92rem);
+  }
+
+  :root[data-theme="terminator"] .terminator-system-rail {
+    display: none;
   }
 }

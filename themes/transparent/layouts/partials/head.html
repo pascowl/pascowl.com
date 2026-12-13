@@ -8,11 +8,12 @@
   <link rel="icon" type="image/png" sizes="1024x1024" href="{{ "JPR.png" | relURL }}">
   <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}">
   <script>
-    document.documentElement.dataset.glitchEffect = "crt";
     const savedTheme = localStorage.getItem("transparent-theme");
-    if (["amber", "ibm", "green"].includes(savedTheme)) {
+    if (["amber", "ibm", "green", "terminator"].includes(savedTheme)) {
       document.documentElement.dataset.theme = savedTheme;
     }
+    document.documentElement.dataset.glitchEffect =
+      savedTheme === "terminator" ? "none" : "crt";
     const savedMode = localStorage.getItem("transparent-mode");
     document.documentElement.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
   </script>
@@ -22,5 +23,8 @@
   <link rel="canonical" href="{{ .Permalink }}">
   {{ with resources.Get "css/transparent.css" | minify | fingerprint }}
     <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" fetchpriority="high">
+  {{ end }}
+  {{ with resources.Get "css/terminator.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" fetchpriority="low">
   {{ end }}
 </head>

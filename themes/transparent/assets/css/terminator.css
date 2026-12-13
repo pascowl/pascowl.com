@@ -1,0 +1,1352 @@
+:root[data-theme="terminator"] {
+  color-scheme: dark;
+  --paper: #08090a;
+  --paper-deep: #101214;
+  --ink: #e4e7e5;
+  --muted: #92999a;
+  --line: rgb(180 186 184 / 17%);
+  --glass: rgb(196 202 199 / 3%);
+  --glass-strong: rgb(196 202 199 / 7%);
+  --accent: #ed3024;
+  --accent-warm: #c7a35f;
+  --accent-soft: rgb(237 48 36 / 9%);
+  --selection: rgb(237 48 36 / 30%);
+  --glass-edge: rgb(180 186 184 / 21%);
+  --cursor: #f1f3f0;
+  --phosphor-glow: transparent;
+  --crt-edge: rgb(0 0 0 / 78%);
+  --mode-visual: #d8a84f;
+  --mode-insert: #70aeb8;
+  --vim-cursor: #f1f3f0;
+  --status-cloud: #91aeb7;
+  --status-pushed: #a5ae8f;
+  --status-uncommitted: #d8a84f;
+  --status-error: #ed3024;
+  --mono: "Cascadia Mono", "IBM Plex Mono", "Roboto Mono", Consolas, monospace;
+  --sans: "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif;
+  --serif: "Arial Narrow", "Bahnschrift", "Segoe UI", sans-serif;
+  background: var(--paper);
+  font-family: var(--sans);
+}
+
+:root[data-theme="terminator"][data-mode="light"] {
+  color-scheme: dark;
+  --paper: #090a0b;
+  --paper-deep: #121416;
+  --ink: #e4e7e5;
+  --muted: #9ba09f;
+  --line: rgb(180 186 184 / 17%);
+  --glass: rgb(196 202 199 / 3%);
+  --glass-strong: rgb(196 202 199 / 7%);
+  --accent: #ed3024;
+  --accent-warm: #c7a35f;
+  --accent-soft: rgb(237 48 36 / 9%);
+  --selection: rgb(237 48 36 / 30%);
+  --glass-edge: rgb(180 186 184 / 21%);
+}
+
+:root[data-theme="terminator"] body {
+  background:
+    radial-gradient(ellipse at 72% 18%, rgb(237 48 36 / 5%) 0, transparent 18rem),
+    radial-gradient(ellipse at 18% 82%, rgb(199 163 95 / 4%) 0, transparent 22rem),
+    linear-gradient(90deg, transparent 0 11.99rem, rgb(237 48 36 / 6%) 12rem, transparent 12.05rem),
+    linear-gradient(rgb(196 202 199 / 2.2%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(196 202 199 / 1.8%) 1px, transparent 1px),
+    var(--paper);
+  background-size: auto, auto, auto, 32px 32px, 32px 32px, auto;
+  color: var(--ink);
+  font-family: var(--sans);
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"][data-mode="light"] body {
+  background: var(--paper);
+}
+
+:root[data-theme="terminator"] body::before,
+:root[data-theme="terminator"] body::after {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  content: "";
+}
+
+:root[data-theme="terminator"] body::before {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 31px,
+      rgb(180 186 184 / 8%) 31px 32px
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0 31px,
+      rgb(180 186 184 / 6%) 31px 32px
+    );
+  opacity: 0.72;
+}
+
+:root[data-theme="terminator"] body::after {
+  display: none;
+  opacity: 0;
+}
+
+:root[data-theme="terminator"] .crt-phosphor,
+:root[data-theme="terminator"] .crt-phosphor::before,
+:root[data-theme="terminator"] .crt-phosphor::after {
+  display: none !important;
+}
+
+:root[data-theme="terminator"] ::selection {
+  background: var(--selection);
+  color: #ffffff;
+}
+
+:root[data-theme="terminator"] button,
+:root[data-theme="terminator"] input,
+:root[data-theme="terminator"] select,
+:root[data-theme="terminator"] textarea {
+  border-radius: 0.55rem !important;
+  box-shadow: none !important;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .page-shell {
+  width: min(100% - 2.5rem, 92rem);
+}
+
+:root[data-theme="terminator"] .site-header {
+  min-height: 4.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--glass-edge);
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .wordmark {
+  position: relative;
+  z-index: 20;
+  width: 2.75rem;
+  height: 2.75rem;
+  filter: grayscale(1) contrast(1.35);
+}
+
+:root[data-theme="terminator"] .wordmark::after {
+  position: absolute;
+  right: -0.18rem;
+  bottom: -0.18rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-right: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+  content: "";
+  pointer-events: none;
+}
+
+:root[data-theme="terminator"] .site-nav {
+  height: 4.75rem;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+
+:root[data-theme="terminator"] .site-nav a {
+  display: grid;
+  min-width: 7.25rem;
+  place-items: center;
+  height: 3.55rem;
+  align-self: center;
+  margin: 0;
+  padding: 0 1.05rem;
+  margin-block: 0.55rem;
+  border: 1px solid rgb(180 186 184 / 22%);
+  border-radius: 0.55rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .site-nav a:last-child {
+  border-right: 1px solid rgb(180 186 184 / 22%);
+}
+
+:root[data-theme="terminator"] .site-nav a:hover,
+:root[data-theme="terminator"] .site-nav a[aria-current="page"] {
+  border-color: rgb(255 98 82 / 48%);
+  background: rgb(237 48 36 / 10%);
+  color: var(--ink);
+  box-shadow: 0 0 12px rgb(237 48 36 / 16%);
+}
+
+:root[data-theme="terminator"] .header-tools {
+  height: 4.75rem;
+  gap: 0;
+}
+
+:root[data-theme="terminator"] #theme-toggle,
+:root[data-theme="terminator"] #mode-toggle {
+  display: none;
+}
+
+:root[data-theme="terminator"] .search-wrap input,
+:root[data-theme="terminator"] .theme-toggle {
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .search-wrap input {
+  width: clamp(10rem, 18vw, 14rem);
+  border-right: 0;
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+:root[data-theme="terminator"] .search-wrap input:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow:
+    0 0 8px rgb(237 48 36 / 16%) !important;
+}
+
+:root[data-theme="terminator"] .terminal-input:focus,
+:root[data-theme="terminator"] .terminal-input:focus-visible,
+:root[data-theme="terminator"] .terminal-form.is-command .terminal-input:focus {
+  border-color: var(--accent) !important;
+  outline: none;
+  box-shadow:
+    0 0 10px rgb(237 48 36 / 12%) !important;
+}
+
+:root[data-theme="terminator"] .theme-toggle {
+  width: 2.75rem;
+  aspect-ratio: auto;
+  border-left: 0;
+  color: var(--muted);
+}
+
+:root[data-theme="terminator"] .theme-toggle + .theme-toggle {
+  border-left: 1px solid var(--line);
+}
+
+:root[data-theme="terminator"] .theme-toggle:hover,
+:root[data-theme="terminator"] .theme-toggle:focus-visible {
+  background: var(--accent);
+  color: #090a0b;
+  border-color: var(--accent);
+  outline: none;
+}
+
+:root[data-theme="terminator"] .terminator-system-rail {
+  right: 0;
+  bottom: -1.25rem;
+  height: 1.25rem;
+  gap: 0.7rem;
+  border-left: 1px solid var(--line);
+  padding: 0.16rem 0.45rem 0;
+  background: var(--paper);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .terminator-system-rail b,
+:root[data-theme="terminator"] .terminator-system-rail strong,
+:root[data-theme="terminator"] .terminator-system-rail time {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+:root[data-theme="terminator"] .search-results {
+  top: calc(100% - 0.15rem);
+  right: 0;
+  width: min(31rem, calc(100vw - 3rem));
+  max-height: min(62vh, 32rem);
+  border: 1px solid var(--ink);
+  border-top: 3px solid var(--accent);
+  background: var(--paper-deep);
+  backdrop-filter: none;
+  padding: 0;
+}
+
+:root[data-theme="terminator"] .search-result {
+  min-height: 3.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+}
+
+:root[data-theme="terminator"] .search-result:last-child {
+  border-bottom: 0;
+}
+
+:root[data-theme="terminator"] .search-result:hover,
+:root[data-theme="terminator"] .search-result:focus-visible,
+:root[data-theme="terminator"] .search-result[aria-selected="true"] {
+  background: var(--ink);
+  color: #090a0b;
+  outline: none;
+}
+
+:root[data-theme="terminator"] .search-result:hover small,
+:root[data-theme="terminator"] .search-result:focus-visible small,
+:root[data-theme="terminator"] .search-result[aria-selected="true"] small {
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .command-palette {
+  align-content: start;
+  padding-top: 12vh;
+  background: rgb(5 6 7 / 88%);
+  backdrop-filter: none;
+}
+
+:root[data-theme="terminator"] .command-palette-panel {
+  width: min(100%, 43rem);
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--accent);
+  clip-path: polygon(0 0, 96% 0, 100% 8%, 100% 100%, 4% 100%, 0 92%);
+  border-radius: 0;
+  background: var(--paper-deep);
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .command-palette-panel h2 {
+  color: var(--ink);
+  font-family: var(--mono);
+  letter-spacing: 0.14em;
+}
+
+:root[data-theme="terminator"] .command-palette-panel > input,
+:root[data-theme="terminator"] .command-palette-panel > select,
+:root[data-theme="terminator"] .move-file-form input {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: #090a0b;
+  border-radius: 0;
+  font-family: var(--mono);
+}
+
+:root[data-theme="terminator"] .command-palette-item {
+  min-height: 3.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font-family: var(--mono);
+  text-align: left;
+}
+
+:root[data-theme="terminator"] .command-palette-item[aria-selected="true"],
+:root[data-theme="terminator"] .command-palette-item:hover {
+  border-color: transparent;
+  background: var(--accent);
+  color: #090a0b;
+  box-shadow:
+    inset 5px 0 0 #090a0b,
+    0 0 16px rgb(237 48 36 / 24%) !important;
+}
+
+:root[data-theme="terminator"] .command-palette-item[aria-selected="true"] small,
+:root[data-theme="terminator"] .command-palette-item:hover small {
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .course-shelf,
+:root[data-theme="terminator"] .terminal-table,
+:root[data-theme="terminator"] .note-meta,
+:root[data-theme="terminator"] .note-table-scroll,
+:root[data-theme="terminator"] .settings-section,
+:root[data-theme="terminator"] .file-graph,
+:root[data-theme="terminator"] .editor-panel,
+:root[data-theme="terminator"] .search-result {
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme="terminator"] .course-shelf {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: var(--paper-deep);
+  padding: 0;
+}
+
+:root[data-theme="terminator"] .terminal-table {
+  border: 0;
+  font-family: var(--mono);
+}
+
+:root[data-theme="terminator"] .terminal-table th {
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--ink);
+  background: #090a0b;
+  color: var(--muted);
+  border-radius: 0;
+}
+
+:root[data-theme="terminator"] .terminal-table td {
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+
+:root[data-theme="terminator"] .terminal-table tbody tr:nth-child(even) {
+  background: rgb(196 202 199 / 2.5%);
+}
+
+:root[data-theme="terminator"] .terminal-table tbody tr:hover {
+  background: var(--accent);
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .terminal-table tbody tr:hover td,
+:root[data-theme="terminator"] .terminal-table tbody tr:hover a {
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .course-shelf-children {
+  border-left: 2px solid var(--accent);
+  margin-left: 0.7rem;
+}
+
+:root[data-theme="terminator"] .course-shelf-link {
+  min-height: 2.8rem;
+  padding-inline: 0.35rem;
+  font-family: var(--mono);
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .course-shelf-link:hover {
+  background: var(--ink);
+  color: #090a0b;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .course-card,
+:root[data-theme="terminator"] .dictionary-card,
+:root[data-theme="terminator"] .note-meta,
+:root[data-theme="terminator"] .settings-section,
+:root[data-theme="terminator"] .note-table-scroll,
+:root[data-theme="terminator"] .search-result {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  background: var(--paper-deep);
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .course-card:hover,
+:root[data-theme="terminator"] .dictionary-card:hover {
+  border-left-color: var(--accent);
+  background: #151718;
+  transform: none;
+}
+
+:root[data-theme="terminator"] .settings-page {
+  width: min(100%, 78rem);
+}
+
+:root[data-theme="terminator"] .settings-section {
+  grid-template-columns: minmax(11rem, 0.28fr) minmax(0, 1fr);
+  border-top: 3px solid var(--line);
+  background: var(--paper-deep);
+  padding: 1.25rem;
+}
+
+:root[data-theme="terminator"] .settings-kicker {
+  color: var(--accent);
+  font-family: var(--mono);
+  letter-spacing: 0.14em;
+}
+
+:root[data-theme="terminator"] .theme-option,
+:root[data-theme="terminator"] .mode-option {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  background: #090a0b;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .theme-option:hover,
+:root[data-theme="terminator"] .theme-option.is-active,
+:root[data-theme="terminator"] .mode-option:hover,
+:root[data-theme="terminator"] .mode-option.is-active {
+  border-left-color: var(--accent);
+  background: var(--ink);
+  color: #090a0b;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .theme-option.is-active small,
+:root[data-theme="terminator"] .mode-option.is-active {
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .theme-swatch-terminator {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background:
+    linear-gradient(135deg, #090a0b 0 48%, #ed3024 48 52%, #090a0b 52 76%, #c7a35f 76 80%, #090a0b 80%);
+}
+
+:root[data-theme="terminator"] .thermal-target {
+  inset: 0.7rem;
+  border: 1px solid #ed3024;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .thermal-target::before,
+:root[data-theme="terminator"] .thermal-target::after {
+  background: #ed3024;
+}
+
+:root[data-theme="terminator"] .note-page {
+  margin-block: 2.5rem 5rem;
+}
+
+:root[data-theme="terminator"] .note-header {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 1.25rem;
+}
+
+:root[data-theme="terminator"] .note-header::before {
+  display: none;
+}
+
+:root[data-theme="terminator"] .note-header h1 {
+  max-width: 16ch;
+  margin: 1.25rem 0 0.65rem;
+  font-family: var(--mono);
+  font-size: clamp(1.75rem, 3.4vw, 3.25rem);
+  font-stretch: condensed;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .note-file-path,
+:root[data-theme="terminator"] .note-meta,
+:root[data-theme="terminator"] .graph-toc,
+:root[data-theme="terminator"] .sync-status,
+:root[data-theme="terminator"] .editor-file-path,
+:root[data-theme="terminator"] .editor-mode {
+  font-family: var(--mono);
+  text-shadow: none;
+  border-radius: 0;
+}
+
+:root[data-theme="terminator"] .note-meta {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: #090a0b;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .note-meta dt {
+  color: var(--accent);
+  letter-spacing: 0.12em;
+}
+
+:root[data-theme="terminator"] .note-content {
+  max-width: 72ch;
+  border-left: 1px solid var(--line);
+  margin-left: 0;
+  padding: 1.6rem 0 0 2.25rem;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  line-height: 1.72;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .note-content h2,
+:root[data-theme="terminator"] .note-content h3 {
+  position: relative;
+  font-family: var(--mono);
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-stretch: normal;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme="terminator"] .note-content h2 {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 0.45rem;
+}
+
+:root[data-theme="terminator"] .note-content h2::before {
+  display: inline-block;
+  width: 0.75rem;
+  color: var(--accent);
+  content: "//";
+  margin-right: 0.25rem;
+}
+
+:root[data-theme="terminator"] .note-content a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--accent);
+  text-decoration: none;
+}
+
+:root[data-theme="terminator"] .note-content a:hover {
+  background: var(--accent);
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .note-content blockquote,
+:root[data-theme="terminator"] .note-content pre,
+:root[data-theme="terminator"] .note-content table {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .note-content blockquote {
+  border-left: 5px solid var(--accent);
+  background: rgb(237 48 36 / 5%);
+  color: var(--ink);
+  border-radius: 0;
+}
+
+:root[data-theme="terminator"] .note-content pre {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  background: #090a0b;
+}
+
+:root[data-theme="terminator"] .note-table-scroll,
+:root[data-theme="terminator"] .note-metadata-table {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .file-graph {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: var(--paper-deep);
+  padding: 0.35rem;
+}
+
+:root[data-theme="terminator"] .graph-canvas {
+  background:
+    linear-gradient(90deg, transparent 49.7%, rgb(196 202 199 / 8%) 50%, transparent 50.3%),
+    linear-gradient(transparent 49.7%, rgb(196 202 199 / 8%) 50%, transparent 50.3%);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+
+:root[data-theme="terminator"] .graph-node circle {
+  filter: none;
+  stroke-width: 1.5;
+}
+
+:root[data-theme="terminator"] .graph-node.is-hot circle {
+  fill: var(--accent);
+  stroke: #ff756b;
+  filter: none;
+}
+
+:root[data-theme="terminator"] .graph-node.is-warm circle {
+  fill: var(--accent-warm);
+  stroke: #e2c17f;
+  filter: none;
+}
+
+:root[data-theme="terminator"] .graph-node.is-cold circle {
+  fill: #a6aeac;
+  stroke: #d2d7d5;
+  filter: none;
+}
+
+:root[data-theme="terminator"] .graph-node.is-current text {
+  fill: #090a0b;
+  font-weight: 900;
+}
+
+:root[data-theme="terminator"] .graph-node text,
+:root[data-theme="terminator"] .graph-signal {
+  fill: var(--ink);
+  font-family: var(--mono);
+  text-shadow: none;
+  paint-order: stroke fill;
+  stroke: #090a0b;
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+}
+
+:root[data-theme="terminator"] .graph-signal {
+  fill: var(--muted);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+}
+
+:root[data-theme="terminator"] .graph-node.is-current .graph-signal {
+  fill: var(--ink);
+  stroke: #090a0b;
+}
+
+:root[data-theme="terminator"] .graph-edge {
+  stroke: #8f9896;
+  stroke-opacity: 0.42;
+  stroke-width: 1;
+}
+
+:root[data-theme="terminator"] .graph-edge.is-active {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+
+:root[data-theme="terminator"] .graph-toc h2 {
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+  padding-left: 0.55rem;
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+:root[data-theme="terminator"] .graph-toc a {
+  font-family: var(--mono);
+  text-decoration: none;
+}
+
+:root[data-theme="terminator"] .graph-toc a:hover {
+  color: #090a0b;
+  background: var(--ink);
+}
+
+:root[data-theme="terminator"] .editor-overlay {
+  border-top: 3px solid var(--accent);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .editor-overlay.is-fullscreen {
+  background: var(--paper);
+  backdrop-filter: none;
+  padding: 0.75rem;
+}
+
+:root[data-theme="terminator"] .editor-panel {
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .editor-header {
+  min-height: 3.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-theme="terminator"] .editor-mode {
+  min-width: 6.5rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cursor);
+  background: #090a0b;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+:root[data-theme="terminator"] .editor-mode[data-mode="normal"] {
+  border-left-color: var(--ink);
+}
+
+:root[data-theme="terminator"] .editor-mode[data-mode="visual"] {
+  border-left-color: var(--mode-visual);
+  color: var(--mode-visual);
+}
+
+:root[data-theme="terminator"] .editor-mode[data-mode="insert"] {
+  border-left-color: var(--mode-insert);
+  color: var(--mode-insert);
+}
+
+:root[data-theme="terminator"] .editor-icon-button,
+:root[data-theme="terminator"] .sync-status,
+:root[data-theme="terminator"] .note-edit-button {
+  border: 1px solid var(--line);
+  background: #090a0b;
+  color: var(--muted);
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .editor-icon-button:hover,
+:root[data-theme="terminator"] .sync-status:hover,
+:root[data-theme="terminator"] .note-edit-button:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #090a0b;
+  box-shadow: 0 0 14px rgb(237 48 36 / 18%) !important;
+}
+
+:root[data-theme="terminator"] .cm-editor,
+:root[data-theme="terminator"] .cm-scroller,
+:root[data-theme="terminator"] .editor-input {
+  background: #090a0b !important;
+  border-radius: 0;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .cm-content {
+  caret-color: var(--vim-cursor);
+  font-family: var(--mono);
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .cm-gutters {
+  border-right: 1px solid var(--line);
+  background: #090a0b !important;
+  color: #697270 !important;
+}
+
+:root[data-theme="terminator"] .cm-activeLine,
+:root[data-theme="terminator"] .cm-activeLineGutter {
+  background: rgb(237 48 36 / 7%) !important;
+}
+
+:root[data-theme="terminator"] .cm-cursor,
+:root[data-theme="terminator"] .cm-vimCursor {
+  border-left: 1px solid var(--cursor) !important;
+  background: var(--cursor);
+  box-shadow:
+    0 0 7px color-mix(in srgb, var(--cursor) 82%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
+  opacity: 1;
+  border-radius: 0;
+}
+
+:root[data-theme="terminator"][data-vim-mode="normal"] {
+  --cursor: #f1f3f0;
+  --vim-cursor: #f1f3f0;
+}
+
+:root[data-theme="terminator"][data-vim-mode="visual"] {
+  --cursor: #d8a84f;
+  --vim-cursor: #d8a84f;
+}
+
+:root[data-theme="terminator"][data-vim-mode="insert"] {
+  --cursor: #70aeb8;
+  --vim-cursor: #70aeb8;
+}
+
+:root[data-theme="terminator"] .terminal-input {
+  font-family: var(--mono);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+:root[data-theme="terminator"] .block-cursor {
+  width: 0.24rem;
+  height: 2.25rem;
+  background: var(--accent);
+  text-decoration: none;
+  border: 0;
+  border-bottom: 0;
+  bottom: auto;
+  border-radius: 0;
+  box-shadow:
+    0 0 7px rgb(237 48 36 / 72%),
+    0 0 20px rgb(237 48 36 / 34%);
+  animation: terminator-cursor 900ms steps(1, end) infinite;
+}
+
+:root[data-theme="terminator"] .terminal-input,
+:root[data-theme="terminator"] .terminal-input-wrap,
+:root[data-theme="terminator"] .terminal-input-wrap::before,
+:root[data-theme="terminator"] .terminal-input-wrap::after {
+  text-decoration: none;
+  border-bottom: 0;
+}
+
+:root[data-theme="terminator"] .terminal-input {
+  text-decoration-line: none;
+  text-decoration-thickness: 0;
+  text-underline-offset: 0;
+  caret-shape: block;
+}
+
+@keyframes terminator-cursor {
+  0%, 48% {
+    opacity: 1;
+  }
+  49%, 100% {
+    opacity: 0.18;
+  }
+}
+
+:root[data-theme="terminator"] .terminal-form.is-command .terminal-input {
+  border: 1px solid var(--line);
+  background: #090a0b;
+  border-radius: 0.55rem;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .terminal-output,
+:root[data-theme="terminator"] .home-dashboard {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme="terminator"] .home-dashboard {
+  border: 0;
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+:root[data-theme="terminator"] .home-dashboard-title {
+  color: var(--ink);
+  letter-spacing: 0.12em;
+}
+
+:root[data-theme="terminator"] .home-dashboard-indicator {
+  background: var(--accent);
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+:root[data-theme="terminator"] .home-about-link,
+:root[data-theme="terminator"] .auth-control {
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .home-about-link:hover,
+:root[data-theme="terminator"] .auth-control:hover {
+  background: var(--accent);
+  color: #090a0b;
+}
+
+:root[data-theme="terminator"] .mode-status {
+  border-radius: 0;
+  background: #090a0b;
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+:root[data-theme="terminator"] .page-shell {
+  position: relative;
+}
+
+:root[data-theme="terminator"] .page-shell::before,
+:root[data-theme="terminator"] .page-shell::after {
+  content: none;
+}
+
+:root[data-theme="terminator"] .search-wrap input {
+  border-radius: 0.55rem;
+  background: var(--paper-deep);
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+:root[data-theme="terminator"] .search-wrap input::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+:root[data-theme="terminator"] .search-wrap input:focus,
+:root[data-theme="terminator"] .terminal-input:focus,
+:root[data-theme="terminator"] .terminal-input:focus-visible,
+:root[data-theme="terminator"] button:focus-visible,
+:root[data-theme="terminator"] input:focus-visible,
+:root[data-theme="terminator"] textarea:focus-visible,
+:root[data-theme="terminator"] select:focus-visible {
+  border-width: 1px;
+  outline: none;
+  box-shadow:
+    0 0 7px rgb(237 48 36 / 24%) !important,
+    0 0 16px rgb(237 48 36 / 12%) !important;
+}
+
+:root[data-theme="terminator"] button,
+:root[data-theme="terminator"] input,
+:root[data-theme="terminator"] textarea,
+:root[data-theme="terminator"] select,
+:root[data-theme="terminator"] .theme-toggle,
+:root[data-theme="terminator"] .theme-option,
+:root[data-theme="terminator"] .mode-option,
+:root[data-theme="terminator"] .settings-section,
+:root[data-theme="terminator"] .course-shelf,
+:root[data-theme="terminator"] .course-card,
+:root[data-theme="terminator"] .dictionary-card,
+:root[data-theme="terminator"] .terminal-table,
+:root[data-theme="terminator"] .note-meta,
+:root[data-theme="terminator"] .note-table-scroll,
+:root[data-theme="terminator"] .note-content pre,
+:root[data-theme="terminator"] .note-content blockquote,
+:root[data-theme="terminator"] .file-graph,
+:root[data-theme="terminator"] .graph-canvas,
+:root[data-theme="terminator"] .editor-panel,
+:root[data-theme="terminator"] .editor-pane,
+:root[data-theme="terminator"] .editor-icon-button,
+:root[data-theme="terminator"] .editor-mode,
+:root[data-theme="terminator"] .sync-status,
+:root[data-theme="terminator"] .note-edit-button,
+:root[data-theme="terminator"] .search-results,
+:root[data-theme="terminator"] .search-result,
+:root[data-theme="terminator"] .command-palette-panel,
+:root[data-theme="terminator"] .command-palette-panel > input,
+:root[data-theme="terminator"] .command-palette-panel > select,
+:root[data-theme="terminator"] .command-palette-item,
+:root[data-theme="terminator"] .home-dashboard,
+:root[data-theme="terminator"] .terminal-output,
+:root[data-theme="terminator"] .home-about-link,
+:root[data-theme="terminator"] .auth-control,
+:root[data-theme="terminator"] .mode-status,
+:root[data-theme="terminator"] .move-file-tree,
+:root[data-theme="terminator"] .move-file-status {
+  border-radius: 0.55rem;
+}
+
+:root[data-theme="terminator"] .command-palette-panel {
+  clip-path: none;
+  border-radius: 0.8rem;
+}
+
+:root[data-theme="terminator"] .course-shelf,
+:root[data-theme="terminator"] .terminal-table,
+:root[data-theme="terminator"] .file-graph,
+:root[data-theme="terminator"] .graph-canvas,
+:root[data-theme="terminator"] .editor-panel,
+:root[data-theme="terminator"] .search-results,
+:root[data-theme="terminator"] .home-dashboard,
+:root[data-theme="terminator"] .mode-status {
+  overflow: hidden;
+}
+
+:root[data-theme="terminator"] .terminal-table th:first-child {
+  border-radius: 0.55rem 0 0;
+}
+
+:root[data-theme="terminator"] .terminal-table th:last-child {
+  border-radius: 0 0.55rem 0 0;
+}
+
+:root[data-theme="terminator"] .theme-option.is-active,
+:root[data-theme="terminator"] .mode-option.is-active,
+:root[data-theme="terminator"] .search-result:focus-visible,
+:root[data-theme="terminator"] .command-palette-item[aria-selected="true"] {
+  border-radius: 0.55rem;
+  box-shadow: 0 0 12px rgb(237 48 36 / 14%) !important;
+}
+
+@media (max-width: 760px) {
+  :root[data-theme="terminator"] body {
+    background:
+      linear-gradient(rgb(196 202 199 / 2.2%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(196 202 199 / 1.8%) 1px, transparent 1px),
+      var(--paper);
+    background-size: 32px 32px;
+  }
+
+  :root[data-theme="terminator"] .command-palette-panel > input,
+  :root[data-theme="terminator"] .command-palette-panel > select,
+  :root[data-theme="terminator"] .move-file-form input {
+    border-left: 1px solid var(--line);
+  }
+
+  :root[data-theme="terminator"] .course-shelf,
+  :root[data-theme="terminator"] .settings-section,
+  :root[data-theme="terminator"] .course-card,
+  :root[data-theme="terminator"] .dictionary-card,
+  :root[data-theme="terminator"] .note-meta,
+  :root[data-theme="terminator"] .file-graph,
+  :root[data-theme="terminator"] .editor-panel,
+  :root[data-theme="terminator"] .search-results,
+  :root[data-theme="terminator"] .command-palette-panel,
+  :root[data-theme="terminator"] .home-dashboard {
+    border-radius: 0.65rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-theme="terminator"] body::after,
+    :root[data-theme="terminator"] .crt-phosphor::before,
+    :root[data-theme="terminator"] .block-cursor {
+      animation: none !important;
+    }
+
+    :root[data-theme="terminator"] body::after {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="terminator"] body::after,
+  :root[data-theme="terminator"] .crt-phosphor::before,
+  :root[data-theme="terminator"] .block-cursor {
+    animation: none !important;
+  }
+}
+
+  /* Terminator: polished final-pass surface and acquisition effects */
+  :root[data-theme="terminator"] body::before {
+    opacity: 0.58;
+    z-index: 1;
+  }
+
+  :root[data-theme="terminator"] .site-header {
+    background: rgb(8 9 10 / 58%);
+    border-bottom: 1px solid rgb(180 186 184 / 28%);
+    backdrop-filter: blur(16px) saturate(118%);
+    -webkit-backdrop-filter: blur(16px) saturate(118%);
+  }
+
+  :root[data-theme="terminator"] .terminal-output,
+  :root[data-theme="terminator"] .home-dashboard {
+    background: rgb(16 18 20 / 68%);
+    border: 1px solid rgb(180 186 184 / 18%);
+    backdrop-filter: blur(14px) saturate(115%);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
+  }
+
+  :root[data-theme="terminator"] .search-wrap input,
+  :root[data-theme="terminator"] .theme-toggle,
+  :root[data-theme="terminator"] .editor-icon-button,
+  :root[data-theme="terminator"] .editor-mode,
+  :root[data-theme="terminator"] .note-edit-button,
+  :root[data-theme="terminator"] .sync-status {
+    background: rgb(16 18 20 / 78%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  :root[data-theme="terminator"] .graph-node text,
+  :root[data-theme="terminator"] .graph-signal {
+    fill: #f5f7f5 !important;
+    stroke: #090a0b !important;
+    stroke-width: 3.5px !important;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    filter: none !important;
+    font-family: "Cascadia Mono", "IBM Plex Mono", Consolas, monospace;
+    font-weight: 700;
+    text-shadow: none;
+  }
+
+  :root[data-theme="terminator"] .graph-node.is-current text,
+  :root[data-theme="terminator"] .graph-node.is-active text {
+    fill: #ffffff !important;
+    stroke: #090a0b !important;
+    stroke-width: 4px !important;
+  }
+
+  :root[data-theme="terminator"] .graph-signal {
+    fill: #c7a35f !important;
+    font-size: 9px !important;
+    letter-spacing: 0.04em;
+    stroke-width: 3px !important;
+  }
+
+  :root[data-theme="terminator"] .graph-canvas {
+    background:
+      linear-gradient(90deg, transparent 49.7%, rgb(180 186 184 / 10%) 50%, transparent 50.3%),
+      linear-gradient(transparent 49.7%, rgb(180 186 184 / 10%) 50%, transparent 50.3%),
+      radial-gradient(circle at 50% 50%, rgb(237 48 36 / 5%), transparent 42%);
+    border: 1px solid rgb(180 186 184 / 25%);
+    border-radius: 0.55rem;
+    overflow: visible;
+  }
+
+  :root[data-theme="terminator"] .cm-cursor,
+  :root[data-theme="terminator"] .cm-vimCursor {
+    border-left-width: 1px !important;
+    box-shadow:
+      0 0 7px color-mix(in srgb, var(--cursor) 92%, transparent),
+      0 0 20px color-mix(in srgb, var(--accent) 38%, transparent) !important;
+  }
+
+  :root[data-theme="terminator"] .block-cursor {
+    box-shadow:
+      0 0 8px rgb(255 74 59 / 82%),
+      0 0 24px rgb(237 48 36 / 42%) !important;
+  }
+
+  :root[data-theme="terminator"] .search-wrap input:focus,
+  :root[data-theme="terminator"] .terminal-input:focus,
+  :root[data-theme="terminator"] .terminal-input:focus-visible,
+  :root[data-theme="terminator"] button:focus-visible,
+  :root[data-theme="terminator"] input:focus-visible,
+  :root[data-theme="terminator"] textarea:focus-visible,
+  :root[data-theme="terminator"] select:focus-visible,
+  :root[data-theme="terminator"] .search-result:focus-visible,
+  :root[data-theme="terminator"] .command-palette-item[aria-selected="true"] {
+    border: 1px solid rgb(255 74 59 / 72%) !important;
+    outline: none;
+    box-shadow:
+      0 0 8px rgb(237 48 36 / 34%) !important,
+      0 0 22px rgb(237 48 36 / 18%) !important;
+  }
+
+  :root[data-theme="terminator"] .search-result:hover,
+  :root[data-theme="terminator"] .command-palette-item:hover,
+  :root[data-theme="terminator"] .theme-option:hover,
+  :root[data-theme="terminator"] .mode-option:hover,
+  :root[data-theme="terminator"] .editor-icon-button:hover,
+  :root[data-theme="terminator"] .sync-status:hover,
+  :root[data-theme="terminator"] .note-edit-button:hover {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 74 59 / 38%),
+      0 0 16px rgb(237 48 36 / 18%) !important;
+  }
+
+  :root[data-theme="terminator"] .page-shell::before,
+  :root[data-theme="terminator"] .page-shell::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  :root[data-theme="terminator"] .page-shell {
+    width: min(100% - 1.25rem, 92rem);
+  }
+
+  :root[data-theme="terminator"] .site-header {
+    min-height: 5.25rem;
+  }
+
+  :root[data-theme="terminator"] .terminator-system-rail {
+    display: none;
+  }
+
+  :root[data-theme="terminator"] .site-nav {
+    height: auto;
+  }
+
+  :root[data-theme="terminator"] .site-nav a {
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+
+  :root[data-theme="terminator"] .note-header::before {
+    left: -0.75rem;
+  }
+
+  :root[data-theme="terminator"] .note-header h1 {
+    font-size: clamp(2.35rem, 14vw, 4.25rem);
+  }
+
+  :root[data-theme="terminator"] .note-content {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  :root[data-theme="terminator"] .settings-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Terminator unified acquisition and focus system */
+:root[data-theme="terminator"] :where(
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  [tabindex],
+  [role="option"],
+  [role="radio"],
+  [role="button"],
+  .search-result,
+  .command-palette-item
+):focus-visible {
+  outline: none !important;
+  border: 1px solid rgb(255 98 82 / 72%) !important;
+  box-shadow:
+    0 0 7px rgb(237 48 36 / 34%),
+    0 0 16px rgb(237 48 36 / 16%) !important;
+}
+
+:root[data-theme="terminator"] .theme-option.is-active,
+:root[data-theme="terminator"] .mode-option.is-active,
+:root[data-theme="terminator"] .search-result[aria-selected="true"],
+:root[data-theme="terminator"] .search-result:focus-visible,
+:root[data-theme="terminator"] .command-palette-item[aria-selected="true"],
+:root[data-theme="terminator"] .command-palette-item:hover {
+  outline: none !important;
+  border: 1px solid rgb(255 98 82 / 72%) !important;
+  box-shadow:
+    0 0 7px rgb(237 48 36 / 30%),
+    0 0 16px rgb(237 48 36 / 14%) !important;
+}
+
+:root[data-theme="terminator"] .graph-node:focus-visible circle,
+:root[data-theme="terminator"] .graph-node:hover circle,
+:root[data-theme="terminator"] .graph-node.is-active circle {
+  stroke: #ff6252;
+  stroke-width: 3 !important;
+  filter:
+    drop-shadow(0 0 5px rgb(255 98 82 / 72%))
+    drop-shadow(0 0 10px rgb(237 48 36 / 30%)) !important;
+}
+
+:root[data-theme="terminator"] .graph-node text,
+:root[data-theme="terminator"] .graph-signal {
+  fill: #f7f9f7 !important;
+  stroke: #090a0b !important;
+  stroke-width: 3.5px !important;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  filter: none !important;
+  font-family: "Cascadia Mono", "IBM Plex Mono", Consolas, monospace;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+:root[data-theme="terminator"] .graph-signal {
+  fill: #d6b878 !important;
+  font-size: 9px !important;
+  letter-spacing: 0.04em;
+  stroke-width: 3px !important;
+}
+
+/* Absolute Terminator graph-label contrast override */
+:root[data-theme="terminator"] .graph-node text {
+  fill: #f7f9f7 !important;
+  stroke: #090a0b !important;
+  stroke-width: 3.5px !important;
+  paint-order: stroke fill;
+}
+
+:root[data-theme="terminator"] .graph-signal,
+:root[data-theme="terminator"] .graph-node.is-current .graph-signal,
+:root[data-theme="terminator"] .graph-node.is-active .graph-signal {
+  fill: #d6b878 !important;
+  stroke: #090a0b !important;
+  stroke-width: 3px !important;
+  paint-order: stroke fill;
+  opacity: 1;

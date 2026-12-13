@@ -1,6 +1,9 @@
 (() => {
   const root = document.documentElement;
   function startRandomCrtEffects() {
+    if (localStorage.getItem("transparent-theme") === "terminator") {
+      return;
+    }
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reducedMotion.matches) return;
 
@@ -9,6 +12,11 @@
 
     function schedulePulse(attribute, intervalRange, durationRange, prepare) {
       window.setTimeout(() => {
+        if (root.dataset.theme === "terminator") {
+          delete root.dataset[attribute];
+          schedulePulse(attribute, intervalRange, durationRange, prepare);
+          return;
+        }
         if (document.visibilityState === "visible" && !reducedMotion.matches) {
           prepare?.();
           root.dataset[attribute] = "true";
@@ -213,7 +221,8 @@
   const apiBase = (root.dataset.editorApi || "").replace(/\/+$/u, "");
   let sourcePath = document.body.dataset.sourcePath || "";
   if (editorFilePath) editorFilePath.textContent = sourcePath;
-  const showInlineGraph = notePage && noteSidebar && !/^Content\/about\.md$/iu.test(sourcePath.replace(/\\/gu, "/"));
+  const showInlineGraph = notePage && noteSidebar &&
+    !/^Content\/(?:about|settings)\.md$/iu.test(sourcePath.replace(/\\/gu, "/"));
   if (showInlineGraph) {
     const noteHeader = notePage.querySelector(":scope > .note-header");
     if (noteHeader) noteHeader.after(noteSidebar);
@@ -266,6 +275,7 @@
     amber: { label: "Default Amber" },
     ibm: { label: "C:\\ IBM DOS" },
     green: { label: "Default Green" },
+    terminator: { label: "The Terminator" },
   };
   const savedTheme = localStorage.getItem("transparent-theme");
   const savedMode = localStorage.getItem("transparent-mode");
@@ -273,11 +283,36 @@
   root.dataset.theme = Object.hasOwn(themes, savedTheme) ? savedTheme : "amber";
   root.dataset.glitchEffect = "crt";
 
+  const terminatorRail = document.querySelector("#terminator-system-rail");
+  const terminatorTime = document.querySelector("#terminator-system-time");
+  const terminatorLinkStatus = document.querySelector("#terminator-link-status");
+
+  function updateTerminatorTelemetry() {
+    const active = root.dataset.theme === "terminator";
+    if (terminatorRail) terminatorRail.hidden = !active;
+    if (terminatorTime) {
+      const now = new Date();
+      const label = now.toLocaleTimeString([], { hour12: false });
+      terminatorTime.textContent = label;
+      terminatorTime.dateTime = now.toISOString();
+    }
+    if (terminatorLinkStatus) {
+      terminatorLinkStatus.textContent = document.querySelectorAll(".graph-node").length
+        ? `${String(document.querySelectorAll(".graph-node").length).padStart(2, "0")} OBJ`
+        : "1984";
+    }
+  }
+
+  updateTerminatorTelemetry();
+  window.setInterval(updateTerminatorTelemetry, 1000);
+
+
+
   function updateThemeButton() {
     const theme = themes[root.dataset.theme] || themes.amber;
     if (themeToggle) {
-      themeToggle.setAttribute("aria-label", `Current CRT scheme: ${theme.label}. Click to change.`);
-      themeToggle.title = `${theme.label} · click to cycle schemes`;
+      themeToggle.setAttribute("aria-label", `Current colour scheme: ${theme.label}. Click to change.`);
+      themeToggle.title = `${theme.label} · click to cycle colour schemes`;
       themeToggle.setAttribute("aria-pressed", "true");
     }
     if (modeToggle) {
@@ -288,11 +323,29 @@
       modeToggle.setAttribute("aria-pressed", String(mode === "light"));
       modeToggle.dataset.modeIcon = mode;
     }
+    for (const option of document.querySelectorAll("[data-theme-option]")) {
+      const active = option.dataset.themeOption === root.dataset.theme;
+      option.setAttribute("aria-checked", String(active));
+      option.classList.toggle("is-active", active);
+    }
+    for (const option of document.querySelectorAll("[data-mode-option]")) {
+      const active = option.dataset.modeOption === root.dataset.mode;
+      option.setAttribute("aria-checked", String(active));
+      option.classList.toggle("is-active", active);
+    }
+    updateTerminatorTelemetry();
   }
 
   function setTheme(themeName) {
     if (!Object.hasOwn(themes, themeName)) return false;
     root.dataset.theme = themeName;
+    if (themeName === "terminator") {
+      delete root.dataset.crtFlicker;
+      delete root.dataset.crtGlitch;
+      root.dataset.glitchEffect = "none";
+    } else {
+      root.dataset.glitchEffect = "crt";
+    }
     localStorage.setItem("transparent-theme", themeName);
     updateThemeButton();
     return true;
@@ -318,6 +371,12 @@
 
   themeToggle?.addEventListener("click", cycleTheme);
   modeToggle?.addEventListener("click", cycleMode);
+  for (const option of document.querySelectorAll("[data-theme-option]")) {
+    option.addEventListener("click", () => setTheme(option.dataset.themeOption));
+  }
+  for (const option of document.querySelectorAll("[data-mode-option]")) {
+    option.addEventListener("click", () => setMode(option.dataset.modeOption));
+  }
   updateThemeButton();
 
   function setHomeMusicControl(muted, { loading = false, error = false } = {}) {
@@ -1629,11 +1688,13 @@
   }
 
   paletteCommands = [
+    { id: "open-settings", title: "Open theme settings", detail: "Choose a colour scheme and appearance." },
     { id: "toggle-editing", title: "Toggle note editing", detail: "Switch between the note and its Markdown source." },
     { id: "line-length", title: "Toggle readable line length", detail: "Change the note reading column width." },
     { id: "theme-amber", title: "Colour scheme: Default Amber", detail: "Warm amber phosphor." },
     { id: "theme-ibm", title: "Colour scheme: C:\\ IBM DOS", detail: "Cool blue monochrome phosphor." },
     { id: "theme-green", title: "Colour scheme: Default Green", detail: "Classic green phosphor." },
+    { id: "theme-terminator", title: "Colour scheme: The Terminator", detail: "Skynet black, thermal red and infrared amber." },
     { id: "mode-dark", title: "Appearance: Dark", detail: "Use the dark version of the current colour scheme." },
     { id: "mode-light", title: "Appearance: Light", detail: "Use the light version of the current colour scheme." },
     { id: "save-draft", title: "Save draft", detail: "Sync a cloud draft when configured; otherwise keep it in this browser." },
@@ -1678,6 +1739,28 @@
 
   function openCommandPalette() {
     if (!commandPalette || !commandPaletteInput) return;
+    const currentTheme = themes[root.dataset.theme] || themes.amber;
+    const currentThemeId = `theme-${root.dataset.theme}`;
+    const currentCommand = paletteCommands.find((command) => command.id === currentThemeId);
+    if (currentCommand) {
+      currentCommand.title = `Current theme: ${currentTheme.label}`;
+      currentCommand.detail = "This theme is active.";
+    }
+    for (const command of paletteCommands) {
+      if (command.id.startsWith("theme-") && command.id !== currentThemeId) {
+        const themeName = command.id.slice("theme-".length);
+        if (themes[themeName]) {
+          command.title = `Colour scheme: ${themes[themeName].label}`;
+          command.detail = themeName === "terminator"
+            ? "Skynet black, thermal red and infrared amber."
+            : themeName === "ibm"
+              ? "Cool blue monochrome phosphor."
+              : themeName === "green"
+                ? "Classic green phosphor."
+                : "Warm amber phosphor.";
+        }
+      }
+    }
     commandPalette.hidden = false;
     paletteSelection = 0;
     commandPaletteInput.value = "";
@@ -2122,7 +2205,8 @@
 
   function runPaletteCommand(id) {
     closeCommandPalette();
-    if (id === "toggle-editing") toggleNoteEditing();
+    if (id === "open-settings") window.location.assign(`${root.dataset.homePath}settings/`);
+    else if (id === "toggle-editing") toggleNoteEditing();
     else if (id === "line-length") {
       const readable = toggleReadableLineLength();
       const message = `Readable line length ${readable ? "enabled" : "disabled"}.`;
@@ -2301,6 +2385,7 @@
           if (!suppressEditorChanges) scheduleDraftSync();
         },
         onModeChange(label, mode) {
+          setVimInputMode(mode);
           if (editorMode) {
             editorMode.textContent = label;
             editorMode.dataset.mode = mode;
@@ -2494,10 +2579,13 @@
       green: "green",
       "default green": "green",
       "default-green": "green",
+      terminator: "terminator",
+      "the terminator": "terminator",
+      skynet: "terminator",
     };
     const themeName = schemes[normalized];
     if (!themeName) {
-      const message = "Use :colorscheme amber|ibm|green, or :mode light|dark.";
+      const message = "Use :colorscheme amber|ibm|green|terminator, or :mode light|dark.";
       if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
       else showCommandMessage(message);
       return;
@@ -2727,6 +2815,7 @@
         neighbors.get(edge.target)?.add(edge.source);
       }
       const included = new Set([focus.id]);
+      const graphDepthMap = new Map([[focus.id, 0]]);
       let frontier = [focus.id];
       for (let level = 0; level < 2; level += 1) {
         const next = [];
@@ -2736,6 +2825,7 @@
             if (included.has(neighbor) || !node || node.type === "missing") continue;
             if (included.size >= 100) continue;
             included.add(neighbor);
+            graphDepthMap.set(neighbor, level + 1);
             next.push(neighbor);
           }
         }
@@ -2762,6 +2852,8 @@
           vy: 0,
           pinned: graphPinnedNodeIds.has(node.id),
           radius: Math.min(13, (node.id === focus.id ? 8 : 5) + Math.sqrt(degree) * 2),
+          graphDepth: graphDepthMap.get(node.id) ?? 2,
+          degree,
         };
       });
       const positions = new Map(positioned.map((node) => [node.id, node]));
@@ -2776,7 +2868,7 @@
       const nodeElements = new Map();
       for (const node of positioned) {
         const group = graphElement("g", {
-          class: `graph-node${node.id === focus.id ? " is-current" : ""}${node.type === "missing" ? " is-missing" : ""}`,
+          class: `graph-node${node.id === focus.id ? " is-current is-hot" : node.graphDepth === 1 ? " is-warm" : " is-cold"}${node.type === "missing" ? " is-missing" : ""}`,
           role: "link",
           tabindex: "0",
           "aria-label": `Open ${node.title}`,
@@ -2786,6 +2878,17 @@
         const label = graphElement("text", { x: node.radius + 7, y: 4 });
         label.textContent = node.title;
         group.append(label);
+        const signal = graphElement("text", {
+          class: "graph-signal",
+          x: node.radius + 7,
+          y: 15,
+        });
+        signal.textContent = node.id === focus.id
+          ? "CURRENT"
+          : node.graphDepth === 1
+            ? `DIRECT · ${String(node.degree).padStart(2, "0")} LINKS`
+            : `DEPTH ${String(node.graphDepth).padStart(2, "0")}`;
+        group.append(signal);
         nodeElements.set(node.id, group);
         const navigate = () => {
           if (node.id === focus.id) return;
@@ -2832,7 +2935,8 @@
       let dragOffset = null;
       let pointerDragged = false;
       let suppressClickNodeId = "";
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        root.dataset.terminatorMotion === "reduced";
       let alpha = prefersReducedMotion ? 0 : 1;
 
       const toSvgPoint = (event) => {
@@ -3111,12 +3215,12 @@
       return;
     }
     if (command === ":colorscheme" || command === ":theme") {
-      showCommandMessage("Use :colorscheme amber|ibm|green, or :mode light|dark.");
+      showCommandMessage("Use :colorscheme amber|ibm|green|terminator, or :mode light|dark.");
       return;
     }
     if (command === ":commands" || command === ":palette") {
       if (commandPalette && commandPaletteInput) openCommandPalette();
-      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode light|dark, or :colorscheme amber|ibm|green.");
+      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode light|dark, or :colorscheme amber|ibm|green|terminator.");
       return;
     }
     if (command === ":readable") {
@@ -3524,11 +3628,18 @@
   setVimInputMode(vimInputMode);
 
   function focusInsertField() {
-    const field = [commandInput, search].find((candidate) =>
-      candidate instanceof HTMLElement && !candidate.hidden && candidate.getClientRects().length > 0,
-    );
     setVimInputMode("insert");
-    field?.focus({ preventScroll: true });
+    const visibleField = [commandInput, search].find((candidate) =>
+      candidate instanceof HTMLElement &&
+      candidate.getClientRects().length > 0 &&
+      !candidate.closest("[hidden]"),
+    );
+    if (!visibleField) return;
+    visibleField.focus({ preventScroll: true });
+    window.requestAnimationFrame(() => {
+      if (document.activeElement !== visibleField) visibleField.focus({ preventScroll: true });
+      setVimInputMode("insert");
+    });
   }
 
   function moveTextFieldCaret(field, key, visual = false) {
