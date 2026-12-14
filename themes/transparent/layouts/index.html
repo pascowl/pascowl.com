@@ -4,47 +4,71 @@
       {{ partial "theme-controls.html" . }}
     </div>
     <aside class="home-dashboard" aria-label="Local activity dashboard">
-      <div class="home-dashboard-title"><span class="home-dashboard-indicator"></span>TERMINAL STATUS</div>
+      <div class="home-dashboard-title">STATUS</div>
       <dl>
-        <div><dt>INDEX</dt><dd id="home-index-status">LOADING</dd></div>
-        <div><dt>QUERY</dt><dd id="home-query-status">IDLE</dd></div>
-        <div><dt>SESSION</dt><dd id="home-study-status">IDLE</dd></div>
-        <div><dt>RECENT</dt><dd id="home-recent-count">0 PAGES</dd></div>
+        <div><dt>PAGES / NOTES</dt><dd id="home-index-status">LOADING</dd></div>
+        <div><dt>INPUT</dt><dd id="home-query-status">SEARCH</dd></div>
+        <div><dt>ACTIVE SESSIONS</dt><dd id="home-active-session-count">0</dd></div>
+        <div><dt>COMPLETED SESSIONS</dt><dd id="home-done-session-count">0</dd></div>
       </dl>
-      <p class="home-session-topic" id="home-session-topic" hidden></p>
+      <p class="home-study-legend" aria-label="Study graph legend: done, active, and no study">
+        <span><i class="home-study-legend-dot is-done"></i>DONE</span>
+        <span><i class="home-study-legend-dot is-active"></i>ACTIVE</span>
+        <span><i class="home-study-legend-dot is-none"></i>NO STUDY</span>
+      </p>
+      <p class="home-reflection-saved" id="home-reflection-saved-status" role="status" aria-live="polite" hidden>
+        Reflection saved
+      </p>
       <section class="home-recent" aria-labelledby="home-recent-title">
         <div class="home-recent-heading">
-          <h2 id="home-recent-title">RECENTLY OPENED · THIS DEVICE</h2>
-          <button id="home-recent-clear" type="button" aria-label="Clear locally stored recent pages">CLEAR</button>
+          <h2 id="home-recent-title">RECENT STUDY SESSIONS</h2>
         </div>
-        <ol id="home-recent-list" aria-live="polite">
-          <li>Open a note to start local history.</li>
+        <ol id="home-session-list" aria-live="polite">
+          <li>No study sessions yet.</li>
         </ol>
-        <p class="home-recent-status" id="home-recent-status" role="status" aria-live="polite"></p>
       </section>
     </aside>
+    <pre class="home-ascii-logo" aria-hidden="true" hidden>⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⢿⣿⣿⣿⣿⡇⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⡏⠀⣿⣿⣿⣿⡇⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⠿⠉⠁⠀⠛⠛⣿⠿⠇⠈⠿⢿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⡆⠀⣶⣾⣷⣤⡄⠀⣀⣀⣽⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⣿⣿⣿⣿⣇⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣇⣄⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿</pre>
     <form class="terminal-form" id="command-form" role="search">
-      <label class="sr-only" for="command-input">Search pages and Markdown files, or enter a command</label>
+      <label class="sr-only" for="command-input">Search pages and notes, or enable Vim mode with :vi</label>
       <span class="terminal-input-wrap">
-        <input
+        <span class="terminal-line-numbers" id="terminal-line-numbers" aria-hidden="true"></span>
+        <textarea
           class="terminal-input"
           id="command-input"
           name="q"
-          type="text"
+          rows="1"
           placeholder=" "
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
+          wrap="soft"
+          enterkeyhint="search"
           aria-autocomplete="list"
           aria-controls="command-output"
+          aria-describedby="terminal-help"
           aria-expanded="false"
-        >
+        ></textarea>
         <span class="block-cursor" aria-hidden="true"></span>
       </span>
+      <span class="terminal-mode sr-only" id="terminal-mode" role="status" aria-live="polite">NORMAL</span>
+      <span class="terminal-shortcuts" id="terminal-help">type to search · :vi Vim mode · i entry · Esc normal · :w save</span>
     </form>
     <div class="terminal-output" id="command-output" aria-live="polite" hidden></div>
     {{ $version := site.Params.version | default "0.1.0" }}
-    <a class="home-about-link" href="{{ "about/" | relURL }}" aria-label="About Pascowl, version {{ $version }}" title="About Pascowl, version {{ $version }}">
+    <a class="home-about-link" href="{{ "about/" | relURL }}" aria-label="About, version {{ $version }}" title="About">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9"/>
         <path d="M12 11v5m0-8h.01"/>

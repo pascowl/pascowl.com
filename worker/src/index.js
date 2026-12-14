@@ -13,6 +13,14 @@ export function isAllowedContentPath(path) {
   );
 }
 
+export function isAllowedEntryPath(path) {
+  if (!isAllowedContentPath(path)) return false;
+  const match = /^Content\/Entries\/(\d{4}-\d{2}-\d{2})\.md$/u.exec(path);
+  if (!match) return false;
+  const date = new Date(`${match[1]}T00:00:00.000Z`);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === match[1];
+}
+
 export function isAllowedContentFolder(path) {
   if (typeof path !== "string" || path.length > 240 || !path.startsWith("Content/")) return false;
   if (path.includes("\\") || path.includes("\0") || path.endsWith("/")) return false;
@@ -500,6 +508,53 @@ function movedContentPath(path, kind, sourcePath, sourceFolder, targetPath, targ
     : path;
 }
 
+async function createEntry(request, env) {
+  const session = await getSession(request, env);
+  if (!session || session.username !== env.GITHUB_OWNER) {
+    return errorResponse(request, env, "Sign in as the repository owner before saving entries.", 401);
+  }
+  const body = await readJson(request);
+  if (!body || !isAllowedEntryPath(body.path) || !validMarkdown(body.content)) {
+    return errorResponse(request, env, "Invalid Markdown entry.", 400);
+  }
+
+  const userResponse = await githubRequest("https://api.github.com/user", session.token);
+  if (!userResponse.ok) return errorResponse(request, env, "GitHub sign-in has expired. Sign in again.", 401);
+  const user = await userResponse.json();
+  if (user.login !== env.GITHUB_OWNER) return errorResponse(request, env, "Only the repository owner can save.", 403);
+  const repository = await getRepository(env, session.token);
+  if (!repository?.permissions?.push) {
+    return errorResponse(request, env, "GitHub no longer grants this app permission to update the repository.", 403);
+  }
+
+  const encodedPath = body.path.split("/").map(encodeURIComponent).join("/");
+  const response = await githubWrite(
+    `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/${encodedPath}`,
+    session.token,
+    "PUT",
+    {
+      message: `Add quick entry: ${body.path.slice("Content/Entries/".length)}`,
+      content: encodeBase64Utf8(normalizeMarkdown(body.content)),
+      branch: repository.default_branch,
+    },
+  );
+  if (!response.ok) {
+    const status = response.status === 409 || response.status === 422 ? 409 : 502;
+    return errorResponse(request, env, "GitHub could not create the entry. Check whether a file with that name already exists.", status);
+  }
+  const result = await response.json();
+  if (typeof result.content?.sha !== "string") {
+    return errorResponse(request, env, "GitHub accepted the entry but did not return a file revision.", 502);
+  }
+  return jsonResponse(request, env, {
+    created: true,
+    path: body.path,
+    sha: result.commit?.sha || result.content.sha,
+    fileSha: result.content.sha,
+    commitUrl: result.commit?.html_url || "",
+  }, 201);
+}
+
 async function moveDraft(request, env) {
   const session = await getSession(request, env);
   if (!session || session.username !== env.GITHUB_OWNER) {
@@ -920,6 +975,7 @@ async function handleApi(request, env) {
   if (url.pathname === "/api/auth/status" && request.method === "GET") return authStatus(request, env);
   if (url.pathname === "/api/auth/logout" && request.method === "POST") return logout(request, env);
   if (url.pathname === "/api/commit" && request.method === "POST") return commitDraft(request, env);
+  if (url.pathname === "/api/entries" && request.method === "POST") return createEntry(request, env);
   if (url.pathname === "/api/move" && request.method === "POST") return moveDraft(request, env);
   if (url.pathname === "/api/trash" && request.method === "POST") return trashDraft(request, env);
   return errorResponse(request, env, "Not found.", 404);

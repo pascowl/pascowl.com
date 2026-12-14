@@ -3,7 +3,7 @@
   {{ $dictionaryPages = $dictionaryPages | append .RelPermalink }}
 {{ end }}
 <!doctype html>
-<html lang="{{ site.Language.Locale }}" data-theme="terminator" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-home-path="{{ "/" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-study-path="{{ "study/" | relURL }}" data-dictionary-pages="{{ $dictionaryPages | jsonify }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
+<html lang="{{ site.Language.Locale }}"{{ if .IsHome }} data-home-mode="search"{{ end }} data-theme="terminator" data-mode="dark" data-readable-line-length="true" data-search-index="{{ "index.json" | relURL }}" data-home-path="{{ "/" | relURL }}" data-courses-path="{{ "courses/" | relURL }}" data-dictionary-path="{{ "dictionary/" | relURL }}" data-study-path="{{ "study/" | relURL }}" data-dictionary-pages="{{ $dictionaryPages | jsonify }}" data-editor-api="{{ site.Params.editorApiBase | default "" }}">
   {{ partial "head.html" . }}
   <body class="{{ if .IsHome }}home-page{{ else if .Params.background_music }}background-music-page{{ end }}"{{ if and .File (not .IsHome) }} data-source-path="Content/{{ replace .File.Path "\\" "/" }}"{{ end }}>
     <div class="page-shell">
@@ -13,30 +13,46 @@
       </main>
     </div>
     <aside class="content-sidebar" id="content-sidebar" aria-label="Content folders" hidden>
-      <nav class="content-tree" aria-label="Content folders">
-        <details class="content-tree-disclosure" id="content-tree-disclosure" open>
-          <summary>Content</summary>
-          <ul class="content-tree-list" id="content-tree-list">
-            <li class="content-tree-loading" role="status">Loading notes...</li>
-          </ul>
-        </details>
-      </nav>
+      <button class="sidebar-toggle" type="button" data-sidebar-toggle="content" aria-controls="content-sidebar-content" aria-expanded="true" aria-label="Collapse content sidebar" title="Collapse content sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M9 4v16m5-11-3 3 3 3"/>
+        </svg>
+      </button>
+      <div class="sidebar-content" id="content-sidebar-content">
+        <nav class="content-tree" aria-label="Content folders">
+          <details class="content-tree-disclosure" id="content-tree-disclosure" open>
+            <summary>Content</summary>
+            <ul class="content-tree-list" id="content-tree-list">
+              <li class="content-tree-loading" role="status">Loading notes...</li>
+            </ul>
+          </details>
+        </nav>
+      </div>
     </aside>
     <aside class="graph-sidebar" id="graph-sidebar" aria-label="Graph and page navigation" hidden>
-      <section class="graph-details" aria-label="Local link graph">
-        <section class="file-graph" id="file-graph" aria-label="Local graph" tabindex="-1">
-          <p class="graph-status" id="graph-status" role="status" aria-live="polite" hidden></p>
-          <svg class="graph-canvas" id="graph-canvas" viewBox="0 0 360 360" role="group" aria-label="Local graph of connected Markdown files" tabindex="0"></svg>
+      <button class="sidebar-toggle" type="button" data-sidebar-toggle="graph" aria-controls="graph-sidebar-content" aria-expanded="true" aria-label="Collapse graph sidebar" title="Collapse graph sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M15 4v16m-5-11 3 3-3 3"/>
+        </svg>
+      </button>
+      <div class="sidebar-content" id="graph-sidebar-content">
+        <section class="graph-details" aria-label="Local link graph">
+          <section class="file-graph" id="file-graph" aria-label="Local graph" tabindex="-1">
+            <p class="graph-status" id="graph-status" role="status" aria-live="polite" hidden></p>
+            <svg class="graph-canvas" id="graph-canvas" viewBox="0 0 360 360" role="group" aria-label="Local graph of connected Markdown files" tabindex="0"></svg>
+          </section>
         </section>
-      </section>
-      <nav class="graph-toc" aria-labelledby="graph-toc-title">
-        <h2 id="graph-toc-title">On this page</h2>
-        <ol id="graph-toc-list"><li>No headings on this page.</li></ol>
-      </nav>
+        <nav class="graph-toc" aria-labelledby="graph-toc-title">
+          <h2 id="graph-toc-title">On this page</h2>
+          <ol id="graph-toc-list"><li>No headings on this page.</li></ol>
+        </nav>
+      </div>
     </aside>
     {{ if .Params.background_music }}
       <div class="home-video-background">
-        <div id="home-video-player" data-video-ids="{{ delimit .Params.background_music_videos "," }}"></div>
+        <div id="home-video-player" data-playlist-id="{{ .Params.background_music_playlist }}"></div>
       </div>
       <button class="home-music-toggle" id="home-music-toggle" type="button" aria-label="Background music is loading" title="Background music is loading" aria-pressed="false" disabled style="opacity: 0.07">
         <svg class="home-music-icon music-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -79,7 +95,7 @@
         <input id="new-note-name" name="title" type="text" maxlength="120" placeholder="A new note" autocomplete="off" required>
         <p class="move-file-status" id="new-note-status" role="status" aria-live="polite" hidden></p>
         <div class="move-file-actions">
-          <button class="move-file-button" type="submit">Create file</button>
+          <button class="move-file-button" id="new-note-create" type="submit">Create file</button>
           <button class="move-file-button move-file-cancel" id="new-note-cancel" type="button">Cancel</button>
         </div>
       </form>

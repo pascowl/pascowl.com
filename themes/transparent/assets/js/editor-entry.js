@@ -18,6 +18,28 @@ const literalArgumentKeys = new Set(["f", "F", "t", "T", "r", "m"]);
 const usageStorageKey = "pascowl:vim-key-usage";
 let exActions = {};
 let ignoreLiteralArgument = false;
+
+function isCaseToggleKey(event) {
+  return !event.ctrlKey && !event.metaKey && !event.altKey &&
+    (event.key === "~" || event.shiftKey && (event.key === "#" || event.code === "Digit3"));
+}
+
+function toggleCaseText(text) {
+  return Array.from(text, (character) => {
+    const upper = character.toLocaleUpperCase();
+    const lower = character.toLocaleLowerCase();
+    if (upper === lower || upper.length !== character.length || lower.length !== character.length) {
+      return character;
+    }
+    return character === upper ? lower : upper;
+  }).join("");
+}
+
+function textCharacterLength(text, position) {
+  if (position >= text.length) return 0;
+  return text.codePointAt(position) > 0xffff ? 2 : 1;
+}
+
 const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.contentSeparator, color: "var(--accent-warm)", fontWeight: "700" },
   { tag: tags.processingInstruction, color: "var(--accent-warm)", fontWeight: "700" },
@@ -114,6 +136,7 @@ function createEditor(host, source, callbacks) {
   exActions = callbacks;
   let blockSelection = null;
   const editable = new Compartment();
+  let scheduleInsertCursorGlyph = () => {};
   const view = new EditorView({
     doc: source,
     extensions: [
@@ -133,11 +156,41 @@ function createEditor(host, source, callbacks) {
       EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) callbacks.onChange(update.state.doc.toString());
+        if (update.docChanged || update.selectionSet) scheduleInsertCursorGlyph();
       }),
     ],
     parent: host,
   });
   const cm = getCM(view);
+  let insertCursorFrame = 0;
+  scheduleInsertCursorGlyph = () => {
+    if (insertCursorFrame) window.cancelAnimationFrame(insertCursorFrame);
+    insertCursorFrame = window.requestAnimationFrame(() => {
+      insertCursorFrame = window.requestAnimationFrame(() => {
+        insertCursorFrame = 0;
+        if (!cm.state.vim?.insertMode) return;
+        const cursors = view.scrollDOM.querySelectorAll(
+          ".cm-cursorLayer:not(.cm-vimCursorLayer) .cm-cursor",
+        );
+        if (!cursors.length) return;
+        const selections = view.state.selection.ranges;
+        const style = window.getComputedStyle(view.contentDOM);
+        cursors.forEach((cursor, index) => {
+          const position = selections[index]?.head ?? view.state.selection.main.head;
+          const remaining = view.state.doc.sliceString(position, Math.min(position + 2, view.state.doc.length));
+          const characterLength = remaining.codePointAt(0) > 0xffff ? 2 : 1;
+          const character = remaining.slice(0, characterLength);
+          cursor.textContent = character && !/[\r\n\t]/u.test(character) ? character : "\u00a0";
+          cursor.style.font = style.font;
+          cursor.style.lineHeight = style.lineHeight;
+          cursor.style.color = "var(--ink)";
+          cursor.style.whiteSpace = "pre";
+        });
+      });
+    });
+  };
+  view.dom.addEventListener("keyup", scheduleInsertCursorGlyph);
+  view.dom.addEventListener("input", scheduleInsertCursorGlyph);
   function updateBlockSelection() {
     if (!blockSelection) return;
     const top = Math.min(blockSelection.anchor.line, blockSelection.head.line);
@@ -183,9 +236,52 @@ function createEditor(host, source, callbacks) {
     return true;
   }
 
+  function toggleSelectedCase() {
+    const source = view.state.doc.toString();
+    let ranges;
+    if (blockSelection) {
+      const top = Math.min(blockSelection.anchor.line, blockSelection.head.line);
+      const bottom = Math.max(blockSelection.anchor.line, blockSelection.head.line);
+      const left = Math.min(blockSelection.anchor.ch, blockSelection.head.ch);
+      const right = Math.max(blockSelection.anchor.ch, blockSelection.head.ch) + 1;
+      ranges = [];
+      for (let lineNumber = top; lineNumber <= bottom; lineNumber += 1) {
+        const line = view.state.doc.line(lineNumber + 1);
+        const from = line.from + Math.min(left, line.length);
+        const to = line.from + Math.min(right, line.length);
+        if (from < to) ranges.push({ from, to });
+      }
+    } else if (cm.state.vim?.visualMode) {
+      const selection = view.state.selection.main;
+      ranges = selection.empty ? [] : [{ from: selection.from, to: selection.to }];
+    } else {
+      const position = view.state.selection.main.head;
+      const end = position + textCharacterLength(source, position);
+      ranges = position < end ? [{ from: position, to: end }] : [];
+    }
+
+    const changes = ranges.map(({ from, to }) => ({
+      from,
+      to,
+      insert: toggleCaseText(source.slice(from, to)),
+    })).filter(({ from, to, insert }) => insert !== source.slice(from, to));
+    if (changes.length) {
+      view.dispatch({ changes });
+      if (blockSelection) updateBlockSelection();
+    }
+    return changes.length > 0;
+  }
+
   view.dom.addEventListener("keydown", (event) => {
     const vimState = cm.state.vim;
     if (vimState?.insertMode) return;
+    if (isCaseToggleKey(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      toggleSelectedCase();
+      recordKey("~", false, callbacks.onUsage);
+      return;
+    }
     if (event.ctrlKey && !event.metaKey && event.key.toLocaleLowerCase() === "v") {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -219,6 +315,7 @@ function createEditor(host, source, callbacks) {
     const candidate = typeof event.mode === "string" ? event.mode.toLocaleLowerCase() : "normal";
     const mode = ["normal", "insert", "visual"].includes(candidate) ? candidate : "normal";
     if (!blockSelection) callbacks.onModeChange?.(modeLabel(mode), mode);
+    scheduleInsertCursorGlyph();
   });
   cm.on("vim-keypress", (key) => recordKey(key, cm.state.vim?.insertMode, callbacks.onUsage));
 

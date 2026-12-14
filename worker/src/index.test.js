@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   isAllowedContentFolder,
+  isAllowedEntryPath,
   isAllowedContentPath,
   normalizeMarkdown,
   rewriteMarkdownLinks,
@@ -29,6 +30,16 @@ test("validates nested Markdown destinations for file moves", () => {
   assert.equal(isAllowedContentPath("Content/Courses/archive/notes.md"), true);
   assert.equal(isAllowedContentPath("Content/Courses/../notes.md"), false);
   assert.equal(isAllowedContentPath("Content/Courses/archive/notes.txt"), false);
+});
+
+test("allows only simple Markdown entries in the Content/Entries root", () => {
+  assert.equal(isAllowedEntryPath("Content/Entries/2026-12-14.md"), true);
+  assert.equal(isAllowedEntryPath("Content/Entries/2026-02-30.md"), false);
+  assert.equal(isAllowedEntryPath("Content/Entries/2026-12-14-study-notes.md"), false);
+  assert.equal(isAllowedEntryPath("Content/Entries/../notes.md"), false);
+  assert.equal(isAllowedEntryPath("Content/Entries/nested/study.md"), false);
+  assert.equal(isAllowedEntryPath("Content/Courses/study.md"), false);
+  assert.equal(isAllowedEntryPath("Content/Entries/not markdown.txt"), false);
 });
 
 test("validates folder paths without allowing traversal", () => {

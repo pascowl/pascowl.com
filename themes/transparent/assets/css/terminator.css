@@ -133,19 +133,6 @@
   z-index: 20;
   width: 2.75rem;
   height: 2.75rem;
-  filter: grayscale(1) contrast(1.35);
-}
-
-:root[data-theme="terminator"] .wordmark::after {
-  position: absolute;
-  right: -0.18rem;
-  bottom: -0.18rem;
-  width: 0.38rem;
-  height: 0.38rem;
-  border-right: 1px solid var(--accent);
-  border-bottom: 1px solid var(--accent);
-  content: "";
-  pointer-events: none;
 }
 
 :root[data-theme="terminator"] .site-nav {
@@ -508,18 +495,6 @@
     linear-gradient(135deg, #090a0b 0 48%, #ed3024 48 52%, #090a0b 52 76%, #c7a35f 76 80%, #090a0b 80%);
 }
 
-:root[data-theme="terminator"] .thermal-target {
-  inset: 0.7rem;
-  border: 1px solid #ed3024;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-:root[data-theme="terminator"] .thermal-target::before,
-:root[data-theme="terminator"] .thermal-target::after {
-  background: #ed3024;
-}
-
 :root[data-theme="terminator"] .note-page {
   margin-block: 2.5rem 5rem;
 }
@@ -595,14 +570,6 @@
 :root[data-theme="terminator"] .note-content h2 {
   border-bottom: 1px solid var(--line);
   padding: 0 0 0.45rem;
-}
-
-:root[data-theme="terminator"] .note-content h2::before {
-  display: inline-block;
-  width: 0.75rem;
-  color: var(--accent);
-  content: "//";
-  margin-right: 0.25rem;
 }
 
 :root[data-theme="terminator"] .note-content a {
@@ -833,7 +800,7 @@
 
 :root[data-theme="terminator"] .cm-cursor,
 :root[data-theme="terminator"] .cm-vimCursor {
-  border-left: 1px solid var(--cursor) !important;
+  border-left: 3px solid var(--cursor) !important;
   background: var(--cursor);
   box-shadow:
     0 0 7px color-mix(in srgb, var(--cursor) 82%, transparent),
@@ -843,39 +810,59 @@
 }
 
 :root[data-theme="terminator"][data-vim-mode="normal"] {
-  --cursor: #f1f3f0;
-  --vim-cursor: #f1f3f0;
+  --cursor: var(--accent);
+  --vim-cursor: var(--accent);
+  --vim-cursor-glow: rgb(216 75 58 / 82%);
 }
 
 :root[data-theme="terminator"][data-vim-mode="visual"] {
   --cursor: #d8a84f;
   --vim-cursor: #d8a84f;
+  --vim-cursor-glow: rgb(216 168 79 / 78%);
 }
 
 :root[data-theme="terminator"][data-vim-mode="insert"] {
-  --cursor: #70aeb8;
-  --vim-cursor: #70aeb8;
+  --cursor: #39d353;
+  --vim-cursor: #39d353;
+  --vim-cursor-glow: rgb(57 211 83 / 78%);
 }
 
 :root[data-theme="terminator"] .terminal-input {
   font-family: var(--mono);
-  font-size: 1.35rem;
-  line-height: 1.2;
 }
 
 :root[data-theme="terminator"] .block-cursor {
-  width: 0.24rem;
-  height: 2.25rem;
-  background: var(--accent);
+  width: 0.4rem;
+  height: 2.5rem;
+  background: var(--vim-cursor);
   text-decoration: none;
   border: 0;
   border-bottom: 0;
   bottom: auto;
   border-radius: 0;
-  box-shadow:
-    0 0 7px rgb(237 48 36 / 72%),
-    0 0 20px rgb(237 48 36 / 34%);
+  box-shadow: 0 0 1rem var(--vim-cursor-glow);
   animation: terminator-cursor 900ms steps(1, end) infinite;
+}
+
+:root[data-theme="terminator"] .home-page .block-cursor {
+  width: var(--terminal-character-width, 1ch);
+  height: var(--terminal-line-height, 1.28rem);
+}
+
+:root[data-theme="terminator"][data-home-mode="search"] {
+  --vim-cursor: #fff;
+  --vim-cursor-glow: rgb(255 255 255 / 75%);
+}
+
+:root[data-theme="terminator"][data-home-mode="command"] {
+  --vim-cursor: #b478ff;
+  --vim-cursor-glow: rgb(180 120 255 / 78%);
+}
+
+:root[data-theme="terminator"] .study-contribution-cell[data-level="0"] {
+  border-color: #30363d;
+  background: #30363d;
+  color: #a4afb2;
 }
 
 :root[data-theme="terminator"] .terminal-input,
@@ -995,15 +982,9 @@
   justify-content: center;
 }
 
-body[data-source-path="Content/roadmap.md"] .note-content > ul li,
-body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-timeline) li {
-  border-radius: 0.65rem;
-  background: rgb(16 18 20 / 82%);
-}
-
 :root[data-theme="terminator"] .terminal-form.is-command .terminal-input {
   border: 1px solid var(--line);
-  background: #090a0b;
+  background: rgb(9 10 11 / 60%);
   border-radius: 0.55rem;
   text-shadow: none;
   box-shadow: none;
@@ -1032,9 +1013,21 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
 
 :root[data-theme="terminator"] .home-dashboard-indicator {
   background: var(--accent);
-  border-radius: 0;
-  box-shadow: none;
-  animation: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0.3rem var(--accent);
+  animation: home-status-pulse 3s ease-in-out infinite;
+}
+
+@keyframes home-status-pulse {
+  0%,
+  100% {
+    opacity: 0.48;
+    box-shadow: 0 0 0.12rem var(--accent);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 0.7rem var(--accent);
+  }
 }
 
 :root[data-theme="terminator"] .home-about-link,
@@ -1345,7 +1338,8 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
   :root[data-theme="terminator"] .block-cursor,
   :root[data-theme="terminator"] .home-version,
   :root[data-theme="terminator"] .home-version::before,
-  :root[data-theme="terminator"] .home-version::after {
+  :root[data-theme="terminator"] .home-version::after,
+  :root[data-theme="terminator"] .home-dashboard-indicator {
     animation: none !important;
   }
 }
@@ -1421,16 +1415,13 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
 
   :root[data-theme="terminator"] .cm-cursor,
   :root[data-theme="terminator"] .cm-vimCursor {
-    border-left-width: 1px !important;
     box-shadow:
       0 0 7px color-mix(in srgb, var(--cursor) 92%, transparent),
       0 0 20px color-mix(in srgb, var(--accent) 38%, transparent) !important;
   }
 
   :root[data-theme="terminator"] .block-cursor {
-    box-shadow:
-      0 0 8px rgb(255 74 59 / 82%),
-      0 0 24px rgb(237 48 36 / 42%) !important;
+    box-shadow: 0 0 1rem var(--vim-cursor-glow) !important;
   }
 
   :root[data-theme="terminator"] .search-wrap input:focus,
@@ -1592,7 +1583,8 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
 :root[data-theme="terminator"] .content-sidebar,
 :root[data-theme="terminator"] .graph-sidebar,
 :root[data-theme="terminator"] .home-dashboard,
-:root[data-theme="terminator"] .terminal-output {
+:root[data-theme="terminator"] .terminal-output,
+:root[data-theme="terminator"] .note-reading-actions {
   background: var(--glass-panel-surface) !important;
   backdrop-filter: blur(var(--glass-panel-blur)) saturate(118%);
   -webkit-backdrop-filter: blur(var(--glass-panel-blur)) saturate(118%);
@@ -1652,7 +1644,6 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
   .theme-option,
   .mode-option,
   .theme-swatch-terminator,
-  .thermal-target,
   .terminal-input,
   .terminal-output,
   .search-result,
@@ -1697,7 +1688,6 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
   .study-history,
   .study-history-empty,
   .study-status,
-  .roadmap-timeline-card,
   .home-dashboard dl div,
   .home-dashboard-indicator,
   .home-recent-heading button,
@@ -1708,4 +1698,17 @@ body[data-source-path="Content/roadmap.md"] .note-content > ol:not(.roadmap-time
 
 :root[data-theme="terminator"] .command-palette-panel {
   clip-path: none !important;
+}
+
+:root[data-theme="terminator"] .note-reading-actions .note-actions-toggle,
+:root[data-theme="terminator"] aside.content-sidebar .sidebar-toggle,
+:root[data-theme="terminator"] aside.graph-sidebar .sidebar-toggle {
+  border-radius: 50% !important;
+}
+
+:root[data-theme="terminator"] .terminal-form:not(.is-command) .terminal-input:focus,
+:root[data-theme="terminator"] .terminal-form:not(.is-command) .terminal-input:focus-visible {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
 }

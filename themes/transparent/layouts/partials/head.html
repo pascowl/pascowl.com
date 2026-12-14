@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#08090a">
   <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
   <link rel="icon" type="image/svg+xml" href="{{ "favicon-terminator.svg" | relURL }}">
-  <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}">
+  <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}?v=2">
   <script>
     const savedTheme = localStorage.getItem("transparent-theme");
     const activeTheme = ["amber", "terminator"].includes(savedTheme)
@@ -27,4 +27,8 @@
   {{ with resources.Get "css/terminator.css" | minify | fingerprint }}
     <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" fetchpriority="low">
   {{ end }}
+  {{ with resources.Get "css/print.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" media="print">
+  {{ end }}
+  <style id="print-settings-page-rule" media="print"></style>
 </head>

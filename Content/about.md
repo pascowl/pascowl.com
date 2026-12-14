@@ -1,17 +1,12 @@
 ---
-title: About Pascowl
-description: About Pascowl and its background music.
+title: About
+description: A Markdown-first web workspace for English language, literature, and focused study.
 background_music: true
-background_music_videos:
-  - d5Det9LuJAM
-  - oKgdq22BIlk
-  - vwVHD65Sso8
-  - YkncHRQWI64
-  - 11N2Mhl_kGQ
+background_music_playlist: PLKIttVpIquLWF8rCiewOMg5BJnCJ_Eaub
 ---
 
-## About Pascowl
+Pascowl is a Markdown-first web workspace for English language and literature, combining course notes with tools to search, connect, edit, and study them.
 
-Pascowl is a Markdown-first collection of notes for English language and literature.
+{{< about-infographic >}}
 
-Background music starts automatically with its sound muted. LukHash videos are shuffled and played without repeats across visits in the same tab until the full set has been played, then the order is shuffled again. Use the large centered speaker icon to turn the sound on or off.
+Background music is muted by default. The provided LukHash playlist is shuffled; use the speaker button to toggle sound.

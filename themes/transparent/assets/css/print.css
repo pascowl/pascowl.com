@@ -1,0 +1,386 @@
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+:root[data-print-font="matrix"] {
+  --print-font-family: "Doto", "Courier New", Courier, monospace;
+  --print-letter-spacing: 0.015em;
+}
+
+:root[data-print-font="modern"] {
+  --print-font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --print-letter-spacing: normal;
+}
+
+:root[data-print-font="serif"] {
+  --print-font-family: Georgia, "Times New Roman", serif;
+  --print-letter-spacing: normal;
+}
+
+@media print {
+  html,
+  body {
+    min-width: 0;
+    background: #fffdf5 !important;
+    color: #17231d !important;
+    font: 10.5pt/1.6 var(--print-font-family, "Courier New", Courier, monospace) !important;
+    letter-spacing: var(--print-letter-spacing, normal) !important;
+    text-shadow: none !important;
+  }
+
+  .crt-phosphor,
+  .site-header,
+  .content-sidebar,
+  .graph-sidebar,
+  .note-reading-actions,
+  .note-actions,
+  .note-file-path,
+  .sync-status,
+  .editor-overlay,
+  .command-palette,
+  .mode-status,
+  .vimium-hint-layer,
+  .home-dashboard,
+  .home-controls,
+  .home-about-link,
+  .home-video-background,
+  .home-music-toggle,
+  .terminal-form,
+  .terminal-output,
+  .home-ascii-logo {
+    display: none !important;
+  }
+
+  .page-shell,
+  #main-content,
+  .note-page,
+  .note-page.has-inline-navigation {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fffdf5 !important;
+    box-shadow: none !important;
+  }
+
+  main,
+  main * {
+    color: #17231d !important;
+    letter-spacing: var(--print-letter-spacing, normal) !important;
+    text-transform: none !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  main {
+    font: 10.5pt/1.6 var(--print-font-family, "Courier New", Courier, monospace) !important;
+  }
+
+  body::before,
+  body::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  .study-start-form,
+  .study-session-actions,
+  .study-data-actions,
+  .study-active-session-item > button,
+  .study-session-hint,
+  .study-status {
+    display: none !important;
+  }
+
+  .study-dashboard {
+    gap: 0.5rem !important;
+    padding: 0 !important;
+  }
+
+  .study-dashboard-page .note-header {
+    margin-bottom: 0.65rem !important;
+    padding: 0 0 0.5rem !important;
+    border-bottom: 1px dotted #879389 !important;
+    text-align: left !important;
+  }
+
+  .study-dashboard-page .note-header h1.sr-only {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 0 0.35rem !important;
+    overflow: visible !important;
+    clip: auto !important;
+    font: 700 16pt/1.2 var(--print-font-family, "Courier New", Courier, monospace) !important;
+    text-align: left !important;
+  }
+
+  .study-contribution {
+    width: 100% !important;
+    justify-items: start !important;
+    gap: 0.3rem !important;
+  }
+
+  .study-calendar {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    padding: 0 !important;
+  }
+
+  .study-calendar-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .study-calendar-months {
+    grid-template-columns: repeat(var(--study-week-count, 53), minmax(0, 1fr)) !important;
+    grid-template-rows: auto 3pt !important;
+    column-gap: 1pt !important;
+    height: 10pt !important;
+    font-size: 5pt !important;
+  }
+
+  .study-calendar-weekdays {
+    grid-template-rows: repeat(7, minmax(0, 1fr)) !important;
+    gap: 1pt !important;
+    padding-top: 10pt !important;
+    font-size: 5pt !important;
+    line-height: 1 !important;
+  }
+
+  .study-calendar-today-pulse {
+    width: 3pt !important;
+    height: 3pt !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  .study-contribution-chart {
+    gap: 1pt !important;
+    grid-template-columns: repeat(var(--study-week-count, 53), minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(7, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    aspect-ratio: var(--study-week-count, 53) / 7 !important;
+  }
+
+  .study-contribution-cell,
+  .study-contribution-cell[data-level] {
+    width: 100% !important;
+    height: 100% !important;
+    border: 0.5pt solid #d5dad6 !important;
+    background: #fff !important;
+    font-size: 4pt !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .study-current-month {
+    gap: 2pt !important;
+  }
+
+  .study-current-month-heading h3,
+  .study-current-month-heading span {
+    font-size: 5pt !important;
+  }
+
+  .study-current-month-cell {
+    height: 3pt !important;
+    border: 0.4pt solid #b5bdb8 !important;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .study-contribution-cell[data-level="1"] {
+    border-color: #b9c3bc !important;
+    background: #e3e7e4 !important;
+  }
+
+  .study-contribution-cell[data-level="2"] {
+    border-color: #89968d !important;
+    background: #c1c9c3 !important;
+  }
+
+  .study-contribution-cell[data-level="3"] {
+    border-color: #68776d !important;
+    background: #8e9a91 !important;
+  }
+
+  .study-contribution-cell[data-level="4"] {
+    border-color: #37473b !important;
+    background: #5a685e !important;
+  }
+
+  .study-calendar-today-pulse[data-state="empty"] {
+    background: #777 !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  .study-calendar-today-pulse[data-state="studied"] {
+    background: #4d5a50 !important;
+    box-shadow: none !important;
+  }
+
+  .study-panel,
+  .study-stat,
+  .study-session-item,
+  .study-active-session {
+    padding: 0.5rem !important;
+    border: 0.6pt dotted #9da89f !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .study-stat-grid {
+    gap: 0.35rem !important;
+  }
+
+  .study-stat h2,
+  .study-stat small,
+  .study-session-meta,
+  .study-session-duration,
+  .study-metric-note,
+  .study-history > .study-session-meta {
+    font-size: 8pt !important;
+  }
+
+  .study-session-list,
+  .study-active-session-list {
+    gap: 0.35rem !important;
+  }
+
+  .study-session-item,
+  .study-active-session-item {
+    break-inside: avoid;
+  }
+
+  .note-header {
+    margin: 0 0 1.4rem !important;
+    padding: 0 0 0.8rem !important;
+    border-bottom: 1px dotted #839087 !important;
+    text-align: left !important;
+  }
+
+  .note-header h1 {
+    max-width: none !important;
+    margin: 0 0 0.35rem !important;
+    font: 700 19pt/1.25 var(--print-font-family, "Courier New", Courier, monospace) !important;
+    text-align: left !important;
+  }
+
+  .note-meta,
+  .note-meta * {
+    border-color: #9da89f !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font-family: var(--print-font-family, "Courier New", Courier, monospace) !important;
+  }
+
+  :root[data-theme] .note-page .note-meta {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0.5rem 0 !important;
+    border: 0 !important;
+    border-block: 1px dotted #9da89f !important;
+    border-radius: 0 !important;
+    text-align: left !important;
+  }
+
+  .note-content {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font: 10.5pt/1.65 var(--print-font-family, "Courier New", Courier, monospace) !important;
+    overflow: visible !important;
+  }
+
+  .note-content h2 {
+    margin: 1.5em 0 0.45em !important;
+    padding: 0 0 0.2em !important;
+    border-bottom: 1px dotted #839087 !important;
+    font: 700 13pt/1.4 var(--print-font-family, "Courier New", Courier, monospace) !important;
+  }
+
+  .note-content h3 {
+    margin: 1.25em 0 0.35em !important;
+    font: 700 11pt/1.4 var(--print-font-family, "Courier New", Courier, monospace) !important;
+  }
+
+  .note-content p,
+  .note-content li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .note-content a {
+    text-decoration: underline !important;
+    text-decoration-color: #666 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .note-content a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font: 8pt/1.3 Arial, sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  .note-content blockquote,
+  .note-content pre,
+  .note-content table,
+  .note-content figure,
+  .note-content img,
+  .note-meta {
+    break-inside: avoid;
+  }
+
+  .note-content blockquote {
+    border-left: 2px dotted #69776d !important;
+    background: transparent !important;
+  }
+
+  .note-content pre,
+  .note-content pre code {
+    border: 1px dotted #9da89f !important;
+    background: transparent !important;
+    font: 9pt/1.5 var(--print-font-family, "Courier New", Courier, monospace) !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+
+  .note-content table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+
+  .note-content th,
+  .note-content td {
+    padding: 0.35rem 0.45rem !important;
+    border: 1px dotted #879389 !important;
+    background: transparent !important;
+  }
+
+  .note-content img,
+  main img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .note-content hr {
+    border: 0 !important;
+    border-top: 1px dotted #879389 !important;
+  }
+
+  a,
+  a:visited {
+    color: #17231d !important;
+  }
+}
