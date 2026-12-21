@@ -2,20 +2,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{ .Description | default site.Params.description }}">
-  <meta name="theme-color" content="#08090a">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f1e7">
   <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
   <link rel="icon" type="image/svg+xml" href="{{ "favicon-terminator.svg" | relURL }}">
   <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}?v=2">
   <script>
-    const savedTheme = localStorage.getItem("transparent-theme");
-    const activeTheme = ["amber", "terminator"].includes(savedTheme)
-      ? savedTheme
-      : "terminator";
-    if (savedTheme !== activeTheme) localStorage.setItem("transparent-theme", activeTheme);
-    document.documentElement.dataset.theme = activeTheme;
-    document.documentElement.dataset.glitchEffect = activeTheme === "terminator" ? "none" : "crt";
-    const savedMode = localStorage.getItem("transparent-mode");
-    document.documentElement.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
+    document.documentElement.dataset.theme = "terminator";
+    document.documentElement.dataset.glitchEffect = "none";
+    document.documentElement.dataset.mode =
+      window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    localStorage.removeItem("transparent-theme");
+    localStorage.removeItem("transparent-mode");
   </script>
   {{ with resources.Get "css/critical.css" | minify }}
     <style>{{ .Content | safeCSS }}</style>

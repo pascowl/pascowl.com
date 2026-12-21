@@ -395,7 +395,7 @@ input {
 }
 
 .home-ascii-dot-grid {
-  --home-study-active: #39d353;
+  --home-study-active: var(--success);
 
   display: grid;
   gap: var(--home-ascii-dot-gap);
@@ -406,7 +406,7 @@ input {
   width: var(--home-ascii-dot-size);
   height: var(--home-ascii-dot-size);
   border-radius: 50%;
-  background-color: #aeb5bd;
+  background-color: var(--ascii-dot);
 }
 
 .home-ascii-dot[data-state="decoration"] {
@@ -445,8 +445,8 @@ input {
   width: var(--home-ascii-dot-size);
   height: var(--home-ascii-dot-size);
   border-radius: 50%;
-  background: #f04438;
-  box-shadow: 0 0 0.3rem rgb(240 68 56 / 30%);
+  background: var(--accent);
+  box-shadow: 0 0 0.3rem color-mix(in srgb, var(--accent) 30%, transparent);
   animation: logo-electric-flicker 2.2s steps(2, end) infinite;
   opacity: 0.3;
 }
@@ -554,10 +554,16 @@ input {
   isolation: isolate;
   display: grid;
   z-index: 1;
-  width: var(--terminal-area-width, min(86vw, 34rem));
-  height: var(--terminal-area-height, auto);
+  width: min(92vw, 78ch);
+  height: auto;
   justify-items: center;
+  font-family: var(--mono);
   transform: translate(-50%, -50%);
+}
+
+.terminal-form.is-vim-active {
+  height: min(78vh, 56rem);
+  height: min(78svh, 56rem);
 }
 
 .terminal-input-wrap {
@@ -595,19 +601,23 @@ input {
   min-height: 0;
   max-height: 100%;
   overflow: auto;
-  padding: var(--terminal-dot-margin, 0.5rem);
+  padding: 0.5rem;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--ink);
   caret-color: transparent;
   font-family: var(--mono);
-  font-size: clamp(1.25rem, 3vw, 2rem);
-  line-height: 1.28;
+  font-size: clamp(1rem, 1.15vw, 1.15rem);
+  line-height: 1.55;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   resize: none;
+}
+
+.terminal-form.is-vim-active .terminal-input {
+  height: 100%;
 }
 
 .cm-content {
@@ -615,7 +625,7 @@ input {
 }
 
 .terminal-form.is-command .terminal-input {
-  padding-left: var(--terminal-dot-margin, 0.5rem);
+  padding-left: 0.5rem;
   border: 1px solid var(--glass-edge);
   background: color-mix(in srgb, var(--paper-deep) 60%, transparent);
   color: var(--ink);
@@ -634,8 +644,8 @@ input {
 
 .terminal-line-numbers {
   position: absolute;
-  top: var(--terminal-dot-margin, 0.5rem);
-  left: calc(-1.4rem - var(--terminal-dot-margin, 0.5rem));
+  top: 0.5rem;
+  left: calc(-1.4rem - 0.5rem);
   z-index: 2;
   display: grid;
   justify-items: end;
@@ -746,8 +756,8 @@ input {
 }
 
 .home-page .block-cursor {
-  width: var(--terminal-character-width, 1ch);
-  height: var(--terminal-line-height, 1.28rem);
+  width: 1ch;
+  height: 1.55em;
 }
 
 :root[data-vim-mode="insert"] {
@@ -1025,7 +1035,7 @@ input {
 
 .home-reflection-saved {
   margin: 0.3rem 0 0;
-  color: #39d353;
+  color: var(--success);
   font-size: 0.52rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1107,12 +1117,12 @@ input {
 }
 
 .home-study-legend-dot.is-active {
-  background-color: #39d353;
+  background-color: var(--success);
   opacity: 0.7;
 }
 
 .home-study-legend-dot.is-none {
-  background-color: #aeb5bd;
+  background-color: var(--ascii-dot);
 }
 
 .home-recent {
@@ -1212,6 +1222,38 @@ input {
   gap: 0.5rem;
 }
 
+.home-github-target {
+  position: fixed;
+  top: 1.15rem;
+  left: 50%;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  text-decoration: none;
+  transform: translateX(-50%);
+}
+
+.home-github-target:hover,
+.home-github-target:focus-visible {
+  color: var(--accent);
+}
+
+.home-github-target .github-mark {
+  width: 1rem;
+  height: 1rem;
+}
+
+.home-github-target[data-authenticated="true"] .github-mark {
+  color: var(--success);
+}
+
+.home-github-target[data-authenticated="true"] {
+  color: var(--success);
+}
+
 .home-about-link {
   position: fixed;
   bottom: 1.75rem;
@@ -1250,6 +1292,18 @@ input {
 
 .home-about-link:hover .home-version {
   color: var(--accent);
+}
+
+.hunt-description {
+  color: var(--muted);
+}
+
+.hunt-chart-stage {
+  min-height: min(58svh, 36rem);
+  margin-block: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--glass);
 }
 
 .background-music-page::after {
@@ -1436,17 +1490,17 @@ input {
 
 :root[data-theme="terminator"] .graph-node.is-hot circle {
   fill: var(--accent);
-  stroke: #ff7a67;
+  stroke: var(--graph-hot-stroke);
 }
 
 :root[data-theme="terminator"] .graph-node.is-warm circle {
   fill: color-mix(in srgb, var(--accent-warm) 48%, var(--paper-deep));
-  stroke: var(--accent-warm);
+  stroke: var(--graph-warm-stroke);
 }
 
 :root[data-theme="terminator"] .graph-node.is-cold circle {
-  fill: color-mix(in srgb, #829198 24%, var(--paper-deep));
-  stroke: #829198;
+  fill: color-mix(in srgb, var(--graph-cold) 24%, var(--paper-deep));
+  stroke: var(--graph-cold-stroke);
 }
 
 :root[data-theme="terminator"] .graph-signal {
@@ -1457,7 +1511,7 @@ input {
 }
 
 :root[data-theme="terminator"] .graph-edge {
-  stroke: #a9b2b5;
+  stroke: var(--graph-edge);
   stroke-opacity: 0.32;
 }
 
@@ -1503,14 +1557,14 @@ input {
 }
 
 .study-calendar-today-pulse[data-state="empty"] {
-  background: #f85149;
-  box-shadow: 0 0 0.8rem rgb(248 81 73 / 65%);
+  background: var(--status-error);
+  box-shadow: 0 0 0.8rem color-mix(in srgb, var(--status-error) 65%, transparent);
   animation: study-empty-pulse 1.8s ease-in-out infinite;
 }
 
 .study-calendar-today-pulse[data-state="studied"] {
-  background: #39d353;
-  box-shadow: 0 0 0.6rem rgb(57 211 83 / 55%);
+  background: var(--success);
+  box-shadow: 0 0 0.6rem color-mix(in srgb, var(--success) 55%, transparent);
 }
 
 .study-calendar {
@@ -1591,7 +1645,7 @@ input {
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   border-radius: clamp(0.08rem, 0.2vw, 0.2rem);
-  background: #e8ecef;
+  background: var(--study-empty);
   color: transparent;
   font-family: var(--mono);
   font-size: clamp(0.32rem, 0.62vw, 0.56rem);
@@ -1599,31 +1653,31 @@ input {
 }
 
 .study-contribution-cell[data-level="0"] {
-  color: #78817d;
+  color: var(--study-empty-text);
 }
 
 .study-contribution-cell[data-level="1"] {
-  border-color: #9be9a8;
-  background: #9be9a8;
-  color: #245c32;
+  border-color: var(--study-level-one);
+  background: var(--study-level-one);
+  color: var(--study-level-one-text);
 }
 
 .study-contribution-cell[data-level="2"] {
-  border-color: #40c463;
-  background: #40c463;
-  color: #173c21;
+  border-color: var(--study-level-two);
+  background: var(--study-level-two);
+  color: var(--study-level-two-text);
 }
 
 .study-contribution-cell[data-level="3"] {
-  border-color: #30a14e;
-  background: #30a14e;
-  color: #f3fff5;
+  border-color: var(--study-level-three);
+  background: var(--study-level-three);
+  color: var(--study-level-full-text);
 }
 
 .study-contribution-cell[data-level="4"] {
-  border-color: #216e39;
-  background: #216e39;
-  color: #f3fff5;
+  border-color: var(--study-level-four);
+  background: var(--study-level-four);
+  color: var(--study-level-full-text);
 }
 
 .study-contribution-cell[data-today="true"] {
@@ -1707,36 +1761,36 @@ input {
   height: 0.42rem;
   min-width: 0;
   border-radius: 999px;
-  background: #e8ecef;
+  background: var(--study-empty);
   opacity: 0.46;
 }
 
 .study-current-month-cell[data-level="1"] {
-  background: #9be9a8;
+  background: var(--study-level-one);
   opacity: 0.82;
 }
 
 .study-current-month-cell[data-level="2"] {
-  background: #40c463;
+  background: var(--study-level-two);
   opacity: 0.92;
 }
 
 .study-current-month-cell[data-level="3"],
 .study-current-month-cell[data-level="4"] {
-  background: #216e39;
+  background: var(--study-level-four);
   opacity: 1;
 }
 
 .study-current-month-cell[data-today="true"][data-level="0"] {
-  background: #f85149;
-  box-shadow: 0 0 0.6rem rgb(248 81 73 / 65%);
+  background: var(--status-error);
+  box-shadow: 0 0 0.6rem color-mix(in srgb, var(--status-error) 65%, transparent);
   animation: study-empty-pulse 1.8s ease-in-out infinite;
   opacity: 1;
 }
 
 .study-current-month-cell[data-today="true"]:not([data-level="0"]) {
-  background: #39d353;
-  box-shadow: 0 0 0.6rem rgb(57 211 83 / 55%);
+  background: var(--success);
+  box-shadow: 0 0 0.6rem color-mix(in srgb, var(--success) 55%, transparent);
   opacity: 1;
 }
 
@@ -1903,28 +1957,28 @@ input {
 }
 
 .study-start-button {
-  border-color: #238636;
-  background: rgb(35 134 54 / 10%);
-  color: #1a7f37;
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .study-start-button:hover,
 .study-start-button:focus-visible {
-  border-color: #238636;
-  background: #238636;
-  color: #fff;
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--text-on-success);
 }
 
 :root[data-theme="terminator"] .study-start-button {
-  border-color: #39d353;
-  background: rgb(57 211 83 / 12%);
-  color: #70e088;
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 :root[data-theme="terminator"] .study-start-button:hover,
 :root[data-theme="terminator"] .study-start-button:focus-visible {
-  background: #39d353;
-  color: #090a0b;
+  background: var(--success);
+  color: var(--text-on-success);
 }
 
 .study-active-session {
@@ -2462,14 +2516,29 @@ input {
   white-space: nowrap;
 }
 
-.auth-control[data-auth-state="signed-in"] {
-  border-color: rgb(51 126 86 / 42%);
-  background: rgb(76 143 105 / 12%);
-  color: #32744f;
+.github-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-decoration: none;
 }
 
-:root:not([data-theme="amber"]) .auth-control[data-auth-state="signed-in"] {
-  color: #a7d6b7;
+.github-account:hover,
+.github-account:focus-visible {
+  color: var(--accent);
+}
+
+.github-account[hidden] {
+  display: none;
+}
+
+.auth-control[data-auth-state="signed-in"] {
+  border-color: color-mix(in srgb, var(--success) 42%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .auth-control[data-auth-state="unavailable"] {
@@ -2489,6 +2558,17 @@ input {
   top: 1rem;
   right: 1rem;
   z-index: 4;
+}
+
+.home-page > .github-account {
+  position: fixed;
+  top: 4.1rem;
+  right: 1rem;
+  z-index: 4;
+}
+
+.github-account[data-expected-owner="false"] {
+  color: var(--status-error);
 }
 
 .home-music-toggle {
@@ -4835,6 +4915,12 @@ fieldset,
     right: 0.75rem;
   }
 
+  .home-github-target {
+    top: 0.9rem;
+    left: 50%;
+    font-size: 0.62rem;
+  }
+
   .search-results {
     top: calc(100% + 0.2rem);
     right: 0;
@@ -5247,31 +5333,31 @@ fieldset,
 
 :root[data-theme="terminator"] .graph-node.is-hot circle {
   fill: var(--accent);
-  stroke: #ec7a68;
+  stroke: var(--graph-hot-stroke);
   filter: none;
 }
 
 :root[data-theme="terminator"] .graph-node.is-warm circle {
   fill: color-mix(in srgb, var(--accent-warm) 38%, var(--paper-deep));
-  stroke: var(--accent-warm);
+  stroke: var(--graph-warm-stroke);
   filter: none;
 }
 
 :root[data-theme="terminator"] .graph-node.is-cold circle {
-  fill: color-mix(in srgb, #879398 18%, var(--paper-deep));
-  stroke: #879398;
+  fill: color-mix(in srgb, var(--graph-cold) 18%, var(--paper-deep));
+  stroke: var(--graph-cold-stroke);
   filter: none;
 }
 
 :root[data-theme="terminator"] .graph-signal {
-  fill: var(--muted);
+  fill: var(--graph-signal);
   font-family: "Cascadia Code", Consolas, monospace;
   font-size: 7.5px;
   opacity: 1;
 }
 
 :root[data-theme="terminator"] .graph-edge {
-  stroke: #879398;
+  stroke: var(--graph-edge);
   stroke-opacity: 0.28;
 }
 

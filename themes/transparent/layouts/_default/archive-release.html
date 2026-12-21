@@ -1,0 +1,17 @@
+{{ define "main" }}
+  <article class="note-page archive-page">
+    <header class="note-header">
+      <h1>{{ .Title }}</h1>
+      <p class="note-file-path">Archived {{ .Params.archive_date }} · Pascowl v{{ .Params.version }}</p>
+    </header>
+    <div class="note-content">{{ .Content }}</div>
+    <ul class="archive-items">
+      {{ range .RegularPages.ByDate.Reverse }}
+        <li>
+          <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+          <span>{{ .Params.archive_type }} · {{ .Date.Format "2 January 2006" }} · v{{ .Params.version }}</span>
+        </li>
+      {{ end }}
+    </ul>
+  </article>
+{{ end }}

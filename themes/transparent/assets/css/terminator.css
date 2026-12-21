@@ -7,23 +7,57 @@
   --line: rgb(180 186 184 / 17%);
   --glass: rgb(196 202 199 / 3%);
   --glass-strong: rgb(196 202 199 / 7%);
-  --glass-panel-surface: rgb(8 9 10 / 20%);
+  --glass-panel-surface: light-dark(rgb(247 241 231 / 92%), rgb(8 9 10 / 58%));
   --glass-panel-blur: 16px;
+  --surface-control: light-dark(#fffaf0, #090a0b);
+  --surface-panel: light-dark(rgb(255 250 240 / 94%), rgb(16 18 20 / 88%));
+  --surface-header: light-dark(rgb(247 241 231 / 96%), rgb(8 9 10 / 58%));
+  --surface-overlay: light-dark(rgb(53 41 25 / 25%), rgb(5 6 7 / 88%));
+  --surface-hover: light-dark(color-mix(in srgb, var(--accent) 9%, var(--paper)), #151718);
+  --surface-row-alt: light-dark(rgb(95 72 41 / 4%), rgb(196 202 199 / 2.5%));
+  --text-on-accent: light-dark(#fffaf0, #090a0b);
+  --text-on-ink: var(--paper);
+  --graph-grid: light-dark(rgb(95 72 41 / 14%), rgb(180 186 184 / 10%));
+  --graph-label: light-dark(#352919, #f5f7f5);
+  --graph-label-outline: light-dark(#f7f1e7, #090a0b);
+  --graph-current-label: light-dark(#fffaf0, #ffffff);
+  --graph-signal: light-dark(#80530c, #d6b878);
+  --graph-hot-stroke: light-dark(#a83d32, #ff756b);
+  --graph-warm-stroke: light-dark(#9a5c08, #e2c17f);
+  --graph-cold: light-dark(#647579, #879398);
+  --graph-cold-stroke: light-dark(#526264, #a9b2b5);
+  --graph-edge: light-dark(#68716f, #879398);
+  --focus-outline: color-mix(in srgb, var(--accent) 72%, var(--glass-edge));
+  --focus-glow: color-mix(in srgb, var(--accent) 24%, transparent);
+  --surface-editor: light-dark(rgb(255 250 240 / 90%), rgb(7 8 9 / 94%));
+  --success: light-dark(#287452, #39d353);
+  --success-soft: light-dark(rgb(40 116 82 / 12%), rgb(57 211 83 / 12%));
+  --text-on-success: light-dark(#fffaf0, #090a0b);
+  --study-empty: light-dark(#eee5d7, #30363d);
+  --study-empty-text: light-dark(#76674f, #a4afb2);
+  --study-level-one: light-dark(#ead9b9, #9be9a8);
+  --study-level-one-text: light-dark(#5f4b2d, #245c32);
+  --study-level-two: light-dark(#cda86f, #40c463);
+  --study-level-two-text: light-dark(#352919, #173c21);
+  --study-level-three: light-dark(#a8783e, #30a14e);
+  --study-level-four: light-dark(#80530c, #216e39);
+  --study-level-full-text: light-dark(#fffaf0, #f3fff5);
+  --ascii-dot: light-dark(#90806a, #aeb5bd);
   --accent: #ed3024;
   --accent-warm: #c7a35f;
-  --accent-soft: rgb(237 48 36 / 9%);
+  --accent-soft: light-dark(rgb(168 61 50 / 10%), rgb(237 48 36 / 9%));
   --selection: rgb(237 48 36 / 30%);
   --glass-edge: rgb(180 186 184 / 21%);
   --cursor: #f1f3f0;
   --phosphor-glow: transparent;
   --crt-edge: rgb(0 0 0 / 78%);
-  --mode-visual: #d8a84f;
-  --mode-insert: #70aeb8;
+  --mode-visual: light-dark(#80530c, #d8a84f);
+  --mode-insert: light-dark(#287452, #70aeb8);
   --vim-cursor: #f1f3f0;
-  --status-cloud: #91aeb7;
-  --status-pushed: #a5ae8f;
-  --status-uncommitted: #d8a84f;
-  --status-error: #ed3024;
+  --status-cloud: light-dark(#315f8a, #91aeb7);
+  --status-pushed: light-dark(#287452, #a5ae8f);
+  --status-uncommitted: light-dark(#9a5c08, #d8a84f);
+  --status-error: light-dark(#a03c32, #ed3024);
   --mono: "Cascadia Mono", "IBM Plex Mono", "Roboto Mono", Consolas, monospace;
   --sans: "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif;
   --serif: "Arial Narrow", "Bahnschrift", "Segoe UI", sans-serif;
@@ -32,19 +66,19 @@
 }
 
 :root[data-theme="terminator"][data-mode="light"] {
-  color-scheme: dark;
-  --paper: #090a0b;
-  --paper-deep: #121416;
-  --ink: #e4e7e5;
-  --muted: #9ba09f;
-  --line: rgb(180 186 184 / 17%);
-  --glass: rgb(196 202 199 / 3%);
-  --glass-strong: rgb(196 202 199 / 7%);
-  --accent: #ed3024;
-  --accent-warm: #c7a35f;
-  --accent-soft: rgb(237 48 36 / 9%);
-  --selection: rgb(237 48 36 / 30%);
-  --glass-edge: rgb(180 186 184 / 21%);
+  color-scheme: light;
+  --paper: #f7f1e7;
+  --paper-deep: #eee5d7;
+  --ink: #352919;
+  --muted: #76674f;
+  --line: rgb(95 72 41 / 19%);
+  --glass: rgb(97 74 43 / 4%);
+  --glass-strong: rgb(97 74 43 / 8%);
+  --accent: #a83d32;
+  --accent-warm: #9a5c08;
+  --accent-soft: rgb(168 61 50 / 10%);
+  --selection: rgb(168 61 50 / 18%);
+  --glass-edge: rgb(91 70 43 / 20%);
 }
 
 :root[data-theme="terminator"] body {
@@ -62,7 +96,9 @@
 }
 
 :root[data-theme="terminator"][data-mode="light"] body {
-  background: var(--paper);
+  background:
+    radial-gradient(ellipse at 72% 18%, rgb(168 61 50 / 3%) 0, transparent 18rem),
+    var(--paper);
 }
 
 :root[data-theme="terminator"] body::before,
@@ -90,6 +126,13 @@
   opacity: 0.72;
 }
 
+:root[data-theme="terminator"][data-mode="light"] body::before {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgb(95 72 41 / 3%) 31px 32px),
+    repeating-linear-gradient(to right, transparent 0 31px, rgb(95 72 41 / 2%) 31px 32px);
+  opacity: 0.55;
+}
+
 :root[data-theme="terminator"] body::after {
   display: none;
   opacity: 0;
@@ -103,7 +146,7 @@
 
 :root[data-theme="terminator"] ::selection {
   background: var(--selection);
-  color: #ffffff;
+  color: var(--graph-current-label);
 }
 
 :root[data-theme="terminator"] button,
@@ -150,7 +193,7 @@
   margin: 0;
   padding: 0 1.05rem;
   margin-block: 0.55rem;
-  border: 1px solid rgb(180 186 184 / 22%);
+  border: 1px solid var(--glass-edge);
   border-radius: 0.55rem;
   color: var(--muted);
   font-family: var(--mono);
@@ -162,25 +205,20 @@
 }
 
 :root[data-theme="terminator"] .site-nav a:last-child {
-  border-right: 1px solid rgb(180 186 184 / 22%);
+  border-right: 1px solid var(--glass-edge);
 }
 
 :root[data-theme="terminator"] .site-nav a:hover,
 :root[data-theme="terminator"] .site-nav a[aria-current="page"] {
-  border-color: rgb(255 98 82 / 48%);
-  background: rgb(237 48 36 / 10%);
+  border-color: var(--focus-outline);
+  background: var(--accent-soft);
   color: var(--ink);
-  box-shadow: 0 0 12px rgb(237 48 36 / 16%);
+  box-shadow: 0 0 12px var(--focus-glow);
 }
 
 :root[data-theme="terminator"] .header-tools {
   height: 4.75rem;
   gap: 0;
-}
-
-:root[data-theme="terminator"] #theme-toggle,
-:root[data-theme="terminator"] #mode-toggle {
-  display: none;
 }
 
 :root[data-theme="terminator"] .search-wrap input,
@@ -204,7 +242,7 @@
   border-color: var(--accent);
   outline: none;
   box-shadow:
-    0 0 8px rgb(237 48 36 / 16%) !important;
+    0 0 8px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] .terminal-input:focus,
@@ -213,7 +251,7 @@
   border-color: var(--accent) !important;
   outline: none;
   box-shadow:
-    0 0 10px rgb(237 48 36 / 12%) !important;
+    0 0 10px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] .theme-toggle {
@@ -230,7 +268,7 @@
 :root[data-theme="terminator"] .theme-toggle:hover,
 :root[data-theme="terminator"] .theme-toggle:focus-visible {
   background: var(--accent);
-  color: #090a0b;
+  color: var(--text-on-accent);
   border-color: var(--accent);
   outline: none;
 }
@@ -285,21 +323,21 @@
 :root[data-theme="terminator"] .search-result:hover,
 :root[data-theme="terminator"] .search-result:focus-visible,
 :root[data-theme="terminator"] .search-result[aria-selected="true"] {
-  background: var(--ink);
-  color: #090a0b;
+  background: var(--accent);
+  color: var(--text-on-accent);
   outline: none;
 }
 
 :root[data-theme="terminator"] .search-result:hover small,
 :root[data-theme="terminator"] .search-result:focus-visible small,
 :root[data-theme="terminator"] .search-result[aria-selected="true"] small {
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .command-palette {
   align-content: start;
   padding-top: 12vh;
-  background: rgb(5 6 7 / 88%);
+  background: var(--surface-overlay);
   backdrop-filter: none;
 }
 
@@ -324,7 +362,7 @@
 :root[data-theme="terminator"] .move-file-form input {
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
-  background: #090a0b;
+  background: var(--surface-control);
   border-radius: 0;
   font-family: var(--mono);
 }
@@ -342,15 +380,15 @@
 :root[data-theme="terminator"] .command-palette-item:hover {
   border-color: transparent;
   background: var(--accent);
-  color: #090a0b;
+  color: var(--text-on-accent);
   box-shadow:
-    inset 5px 0 0 #090a0b,
-    0 0 16px rgb(237 48 36 / 24%) !important;
+    inset 5px 0 0 var(--text-on-accent),
+    0 0 16px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] .command-palette-item[aria-selected="true"] small,
 :root[data-theme="terminator"] .command-palette-item:hover small {
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .course-shelf,
@@ -382,7 +420,7 @@
   border: 0;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--ink);
-  background: #090a0b;
+  background: var(--surface-control);
   color: var(--muted);
   border-radius: 0;
 }
@@ -395,17 +433,17 @@
 }
 
 :root[data-theme="terminator"] .terminal-table tbody tr:nth-child(even) {
-  background: rgb(196 202 199 / 2.5%);
+  background: var(--surface-row-alt);
 }
 
 :root[data-theme="terminator"] .terminal-table tbody tr:hover {
   background: var(--accent);
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .terminal-table tbody tr:hover td,
 :root[data-theme="terminator"] .terminal-table tbody tr:hover a {
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .course-shelf-children {
@@ -421,8 +459,8 @@
 }
 
 :root[data-theme="terminator"] .course-shelf-link:hover {
-  background: var(--ink);
-  color: #090a0b;
+  background: var(--accent);
+  color: var(--text-on-accent);
   text-shadow: none;
 }
 
@@ -443,7 +481,7 @@
 :root[data-theme="terminator"] .course-card:hover,
 :root[data-theme="terminator"] .dictionary-card:hover {
   border-left-color: var(--accent);
-  background: #151718;
+  background: var(--surface-hover);
   transform: none;
 }
 
@@ -468,7 +506,7 @@
 :root[data-theme="terminator"] .mode-option {
   border: 1px solid var(--line);
   border-left: 3px solid var(--line);
-  background: #090a0b;
+  background: var(--surface-control);
   border-radius: 0;
   box-shadow: none;
 }
@@ -478,14 +516,14 @@
 :root[data-theme="terminator"] .mode-option:hover,
 :root[data-theme="terminator"] .mode-option.is-active {
   border-left-color: var(--accent);
-  background: var(--ink);
-  color: #090a0b;
+  background: var(--accent);
+  color: var(--text-on-accent);
   box-shadow: none;
 }
 
 :root[data-theme="terminator"] .theme-option.is-active small,
 :root[data-theme="terminator"] .mode-option.is-active {
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .theme-swatch-terminator {
@@ -536,7 +574,7 @@
 :root[data-theme="terminator"] .note-meta {
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
-  background: #090a0b;
+  background: var(--surface-control);
   box-shadow: none;
 }
 
@@ -580,7 +618,7 @@
 
 :root[data-theme="terminator"] .note-content a:hover {
   background: var(--accent);
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .note-content blockquote,
@@ -592,7 +630,7 @@
 
 :root[data-theme="terminator"] .note-content blockquote {
   border-left: 5px solid var(--accent);
-  background: rgb(237 48 36 / 5%);
+  background: var(--accent-soft);
   color: var(--ink);
   border-radius: 0;
 }
@@ -600,7 +638,7 @@
 :root[data-theme="terminator"] .note-content pre {
   border: 1px solid var(--line);
   border-top: 2px solid var(--accent);
-  background: #090a0b;
+  background: var(--surface-control);
 }
 
 :root[data-theme="terminator"] .note-table-scroll,
@@ -618,8 +656,8 @@
 
 :root[data-theme="terminator"] .graph-canvas {
   background:
-    linear-gradient(90deg, transparent 49.7%, rgb(196 202 199 / 8%) 50%, transparent 50.3%),
-    linear-gradient(transparent 49.7%, rgb(196 202 199 / 8%) 50%, transparent 50.3%);
+    linear-gradient(90deg, transparent 49.7%, var(--graph-grid) 50%, transparent 50.3%),
+    linear-gradient(transparent 49.7%, var(--graph-grid) 50%, transparent 50.3%);
   border: 1px solid var(--line);
   border-radius: 0;
 }
@@ -631,51 +669,51 @@
 
 :root[data-theme="terminator"] .graph-node.is-hot circle {
   fill: var(--accent);
-  stroke: #ff756b;
+  stroke: var(--graph-hot-stroke);
   filter: none;
 }
 
 :root[data-theme="terminator"] .graph-node.is-warm circle {
   fill: var(--accent-warm);
-  stroke: #e2c17f;
+  stroke: var(--graph-warm-stroke);
   filter: none;
 }
 
 :root[data-theme="terminator"] .graph-node.is-cold circle {
-  fill: #a6aeac;
-  stroke: #d2d7d5;
+  fill: var(--graph-cold);
+  stroke: var(--graph-cold-stroke);
   filter: none;
 }
 
 :root[data-theme="terminator"] .graph-node.is-current text {
-  fill: #090a0b;
+  fill: var(--text-on-accent);
   font-weight: 900;
 }
 
 :root[data-theme="terminator"] .graph-node text,
 :root[data-theme="terminator"] .graph-signal {
-  fill: var(--ink);
+  fill: var(--graph-label);
   font-family: var(--mono);
   text-shadow: none;
   paint-order: stroke fill;
-  stroke: #090a0b;
+  stroke: var(--graph-label-outline);
   stroke-width: 2.8px;
   stroke-linejoin: round;
 }
 
 :root[data-theme="terminator"] .graph-signal {
-  fill: var(--muted);
+  fill: var(--graph-signal);
   font-size: 8.5px;
   letter-spacing: 0.06em;
 }
 
 :root[data-theme="terminator"] .graph-node.is-current .graph-signal {
-  fill: var(--ink);
-  stroke: #090a0b;
+  fill: var(--graph-current-label);
+  stroke: var(--graph-label-outline);
 }
 
 :root[data-theme="terminator"] .graph-edge {
-  stroke: #8f9896;
+  stroke: var(--graph-edge);
   stroke-opacity: 0.42;
   stroke-width: 1;
 }
@@ -700,8 +738,8 @@
 }
 
 :root[data-theme="terminator"] .graph-toc a:hover {
-  color: #090a0b;
-  background: var(--ink);
+  color: var(--text-on-accent);
+  background: var(--accent);
 }
 
 :root[data-theme="terminator"] .editor-overlay {
@@ -732,7 +770,7 @@
   min-width: 6.5rem;
   border: 1px solid var(--line);
   border-left: 4px solid var(--cursor);
-  background: #090a0b;
+  background: var(--surface-control);
   color: var(--ink);
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -756,7 +794,7 @@
 :root[data-theme="terminator"] .sync-status,
 :root[data-theme="terminator"] .note-edit-button {
   border: 1px solid var(--line);
-  background: #090a0b;
+  background: var(--surface-control);
   color: var(--muted);
   border-radius: 0;
   box-shadow: none;
@@ -768,14 +806,14 @@
 :root[data-theme="terminator"] .note-edit-button:hover {
   border-color: var(--accent);
   background: var(--accent);
-  color: #090a0b;
-  box-shadow: 0 0 14px rgb(237 48 36 / 18%) !important;
+  color: var(--text-on-accent);
+  box-shadow: 0 0 14px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] .cm-editor,
 :root[data-theme="terminator"] .cm-scroller,
 :root[data-theme="terminator"] .editor-input {
-  background: #090a0b !important;
+  background: var(--surface-control) !important;
   border-radius: 0;
   text-shadow: none;
   box-shadow: none;
@@ -789,13 +827,13 @@
 
 :root[data-theme="terminator"] .cm-gutters {
   border-right: 1px solid var(--line);
-  background: #090a0b !important;
-  color: #697270 !important;
+  background: var(--surface-control) !important;
+  color: var(--muted) !important;
 }
 
 :root[data-theme="terminator"] .cm-activeLine,
 :root[data-theme="terminator"] .cm-activeLineGutter {
-  background: rgb(237 48 36 / 7%) !important;
+  background: var(--accent-soft) !important;
 }
 
 :root[data-theme="terminator"] .cm-cursor,
@@ -845,8 +883,8 @@
 }
 
 :root[data-theme="terminator"] .home-page .block-cursor {
-  width: var(--terminal-character-width, 1ch);
-  height: var(--terminal-line-height, 1.28rem);
+  width: 1ch;
+  height: 1.55em;
 }
 
 :root[data-theme="terminator"][data-home-mode="search"] {
@@ -860,9 +898,9 @@
 }
 
 :root[data-theme="terminator"] .study-contribution-cell[data-level="0"] {
-  border-color: #30363d;
-  background: #30363d;
-  color: #a4afb2;
+  border-color: var(--line);
+  background: var(--study-empty);
+  color: var(--study-empty-text);
 }
 
 :root[data-theme="terminator"] .terminal-input,
@@ -892,9 +930,9 @@
 :root[data-theme="terminator"] .home-dashboard {
   z-index: 3;
   padding: 0.9rem;
-  border: 1px solid rgb(180 186 184 / 22%);
+  border: 1px solid var(--glass-edge);
   border-radius: 0.8rem;
-  background: rgb(16 18 20 / 88%);
+  background: var(--surface-panel);
   opacity: 1;
   text-align: center;
   text-shadow: none;
@@ -913,7 +951,7 @@
 }
 
 :root[data-theme="terminator"] .home-dashboard dl div {
-  border-color: rgb(180 186 184 / 14%);
+  border-color: var(--line);
 }
 
 :root[data-theme="terminator"] .home-recent {
@@ -932,7 +970,7 @@
 :root[data-theme="terminator"] .content-tree,
 :root[data-theme="terminator"] .graph-details {
   border-radius: 0.65rem;
-  background: rgb(16 18 20 / 88%);
+  background: var(--surface-panel);
 }
 
 :root[data-theme="terminator"] .content-tree-disclosure > summary,
@@ -984,7 +1022,7 @@
 
 :root[data-theme="terminator"] .terminal-form.is-command .terminal-input {
   border: 1px solid var(--line);
-  background: rgb(9 10 11 / 60%);
+  background: var(--surface-editor);
   border-radius: 0.55rem;
   text-shadow: none;
   box-shadow: none;
@@ -1172,12 +1210,12 @@
 :root[data-theme="terminator"] .home-about-link:hover,
 :root[data-theme="terminator"] .auth-control:hover {
   background: var(--accent);
-  color: #090a0b;
+  color: var(--text-on-accent);
 }
 
 :root[data-theme="terminator"] .mode-status {
   border-radius: 0;
-  background: #090a0b;
+  background: var(--surface-control);
   color: var(--ink);
   text-shadow: none;
   box-shadow: none;
@@ -1215,8 +1253,8 @@
   border-width: 1px;
   outline: none;
   box-shadow:
-    0 0 7px rgb(237 48 36 / 24%) !important,
-    0 0 16px rgb(237 48 36 / 12%) !important;
+    0 0 7px var(--focus-glow) !important,
+    0 0 16px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] button,
@@ -1288,7 +1326,7 @@
 :root[data-theme="terminator"] .search-result:focus-visible,
 :root[data-theme="terminator"] .command-palette-item[aria-selected="true"] {
   border-radius: 0.55rem;
-  box-shadow: 0 0 12px rgb(237 48 36 / 14%) !important;
+  box-shadow: 0 0 12px var(--focus-glow) !important;
 }
 
 @media (max-width: 760px) {
@@ -1351,16 +1389,16 @@
   }
 
   :root[data-theme="terminator"] .site-header {
-    background: rgb(8 9 10 / 58%);
-    border-bottom: 1px solid rgb(180 186 184 / 28%);
+    background: var(--surface-header);
+    border-bottom: 1px solid var(--glass-edge);
     backdrop-filter: blur(16px) saturate(118%);
     -webkit-backdrop-filter: blur(16px) saturate(118%);
   }
 
   :root[data-theme="terminator"] .terminal-output,
   :root[data-theme="terminator"] .home-dashboard {
-    background: rgb(16 18 20 / 68%);
-    border: 1px solid rgb(180 186 184 / 18%);
+    background: var(--surface-panel);
+    border: 1px solid var(--glass-edge);
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
   }
@@ -1371,15 +1409,15 @@
   :root[data-theme="terminator"] .editor-mode,
   :root[data-theme="terminator"] .note-edit-button,
   :root[data-theme="terminator"] .sync-status {
-    background: rgb(16 18 20 / 78%);
+    background: var(--surface-control);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
 
   :root[data-theme="terminator"] .graph-node text,
   :root[data-theme="terminator"] .graph-signal {
-    fill: #f5f7f5 !important;
-    stroke: #090a0b !important;
+    fill: var(--graph-label) !important;
+    stroke: var(--graph-label-outline) !important;
     stroke-width: 3.5px !important;
     stroke-linejoin: round;
     paint-order: stroke fill;
@@ -1391,13 +1429,13 @@
 
   :root[data-theme="terminator"] .graph-node.is-current text,
   :root[data-theme="terminator"] .graph-node.is-active text {
-    fill: #ffffff !important;
-    stroke: #090a0b !important;
+    fill: var(--graph-current-label) !important;
+    stroke: var(--graph-label-outline) !important;
     stroke-width: 4px !important;
   }
 
   :root[data-theme="terminator"] .graph-signal {
-    fill: #c7a35f !important;
+    fill: var(--graph-signal) !important;
     font-size: 9px !important;
     letter-spacing: 0.04em;
     stroke-width: 3px !important;
@@ -1405,10 +1443,10 @@
 
   :root[data-theme="terminator"] .graph-canvas {
     background:
-      linear-gradient(90deg, transparent 49.7%, rgb(180 186 184 / 10%) 50%, transparent 50.3%),
-      linear-gradient(transparent 49.7%, rgb(180 186 184 / 10%) 50%, transparent 50.3%),
+      linear-gradient(90deg, transparent 49.7%, var(--graph-grid) 50%, transparent 50.3%),
+      linear-gradient(transparent 49.7%, var(--graph-grid) 50%, transparent 50.3%),
       radial-gradient(circle at 50% 50%, rgb(237 48 36 / 5%), transparent 42%);
-    border: 1px solid rgb(180 186 184 / 25%);
+    border: 1px solid var(--glass-edge);
     border-radius: 0.55rem;
     overflow: visible;
   }
@@ -1433,11 +1471,11 @@
   :root[data-theme="terminator"] select:focus-visible,
   :root[data-theme="terminator"] .search-result:focus-visible,
   :root[data-theme="terminator"] .command-palette-item[aria-selected="true"] {
-    border: 1px solid rgb(255 74 59 / 72%) !important;
+    border: 1px solid var(--focus-outline) !important;
     outline: none;
     box-shadow:
-      0 0 8px rgb(237 48 36 / 34%) !important,
-      0 0 22px rgb(237 48 36 / 18%) !important;
+      0 0 8px var(--focus-glow) !important,
+      0 0 22px var(--focus-glow) !important;
   }
 
   :root[data-theme="terminator"] .search-result:hover,
@@ -1512,10 +1550,10 @@
   .command-palette-item
 ):focus-visible {
   outline: none !important;
-  border: 1px solid rgb(255 98 82 / 72%) !important;
+  border: 1px solid var(--focus-outline) !important;
   box-shadow:
-    0 0 7px rgb(237 48 36 / 34%),
-    0 0 16px rgb(237 48 36 / 16%) !important;
+    0 0 7px var(--focus-glow),
+    0 0 16px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] .theme-option.is-active,
@@ -1525,26 +1563,26 @@
 :root[data-theme="terminator"] .command-palette-item[aria-selected="true"],
 :root[data-theme="terminator"] .command-palette-item:hover {
   outline: none !important;
-  border: 1px solid rgb(255 98 82 / 72%) !important;
+  border: 1px solid var(--focus-outline) !important;
   box-shadow:
-    0 0 7px rgb(237 48 36 / 30%),
-    0 0 16px rgb(237 48 36 / 14%) !important;
+    0 0 7px var(--focus-glow),
+    0 0 16px var(--focus-glow) !important;
 }
 
 :root[data-theme="terminator"] .graph-node:focus-visible circle,
 :root[data-theme="terminator"] .graph-node:hover circle,
 :root[data-theme="terminator"] .graph-node.is-active circle {
-  stroke: #ff6252;
+  stroke: var(--focus-outline);
   stroke-width: 3 !important;
   filter:
-    drop-shadow(0 0 5px rgb(255 98 82 / 72%))
-    drop-shadow(0 0 10px rgb(237 48 36 / 30%)) !important;
+    drop-shadow(0 0 5px var(--focus-glow))
+    drop-shadow(0 0 10px var(--focus-glow)) !important;
 }
 
 :root[data-theme="terminator"] .graph-node text,
 :root[data-theme="terminator"] .graph-signal {
-  fill: #f7f9f7 !important;
-  stroke: #090a0b !important;
+  fill: var(--graph-label) !important;
+  stroke: var(--graph-label-outline) !important;
   stroke-width: 3.5px !important;
   stroke-linejoin: round;
   paint-order: stroke fill;
@@ -1555,7 +1593,7 @@
 }
 
 :root[data-theme="terminator"] .graph-signal {
-  fill: #d6b878 !important;
+  fill: var(--graph-signal) !important;
   font-size: 9px !important;
   letter-spacing: 0.04em;
   stroke-width: 3px !important;
@@ -1563,8 +1601,8 @@
 
 /* Absolute Terminator graph-label contrast override */
 :root[data-theme="terminator"] .graph-node text {
-  fill: #f7f9f7 !important;
-  stroke: #090a0b !important;
+  fill: var(--graph-label) !important;
+  stroke: var(--graph-label-outline) !important;
   stroke-width: 3.5px !important;
   paint-order: stroke fill;
 }
@@ -1572,8 +1610,8 @@
 :root[data-theme="terminator"] .graph-signal,
 :root[data-theme="terminator"] .graph-node.is-current .graph-signal,
 :root[data-theme="terminator"] .graph-node.is-active .graph-signal {
-  fill: #d6b878 !important;
-  stroke: #090a0b !important;
+  fill: var(--graph-signal) !important;
+  stroke: var(--graph-label-outline) !important;
   stroke-width: 3px !important;
   paint-order: stroke fill;
   opacity: 1;
@@ -1711,4 +1749,38 @@
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
+}
+
+:root[data-theme="terminator"][data-mode="light"][data-home-mode="search"] {
+  --vim-cursor: #352919;
+  --vim-cursor-glow: rgb(53 41 25 / 38%);
+  --terminal-cursor-text: #fffaf0;
+}
+
+:root[data-theme="terminator"][data-mode="light"][data-vim-mode="normal"] {
+  --cursor: #a83d32;
+  --vim-cursor: #a83d32;
+  --vim-cursor-glow: rgb(168 61 50 / 38%);
+  --terminal-cursor-text: #fffaf0;
+}
+
+:root[data-theme="terminator"][data-mode="light"][data-vim-mode="visual"],
+:root[data-theme="terminator"][data-mode="light"][data-vim-mode="visual-block"] {
+  --cursor: #80530c;
+  --vim-cursor: #80530c;
+  --vim-cursor-glow: rgb(128 83 12 / 38%);
+  --terminal-cursor-text: #fffaf0;
+}
+
+:root[data-theme="terminator"][data-mode="light"][data-vim-mode="insert"] {
+  --cursor: #176b48;
+  --vim-cursor: #176b48;
+  --vim-cursor-glow: rgb(23 107 72 / 38%);
+  --terminal-cursor-text: #fffaf0;
+}
+
+:root[data-theme="terminator"][data-mode="light"][data-home-mode="command"] {
+  --vim-cursor: #7141a1;
+  --vim-cursor-glow: rgb(113 65 161 / 38%);
+  --terminal-cursor-text: #fffaf0;
 }

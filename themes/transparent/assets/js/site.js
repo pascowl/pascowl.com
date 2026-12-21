@@ -95,15 +95,31 @@
   const terminalLineNumbers = document.querySelector("#terminal-line-numbers");
   let homeStudyGraphDots = [];
   let homeStudyGraphInitialized = false;
-  let homeAsciiCharacterCount = 0;
-  let homeAsciiLineCount = 0;
   const homeSessionList = document.querySelector("#home-session-list");
-  const themeToggle = document.querySelector("#theme-toggle");
-  const modeToggle = document.querySelector("#mode-toggle");
   const printPageButton = document.querySelector("[data-print-page]");
   const sharePageButton = document.querySelector("[data-share-page]");
   const homeVideoPlayer = document.querySelector("#home-video-player");
   const homeMusicToggle = document.querySelector("#home-music-toggle");
+  const homeGitHubTarget = document.querySelector(".home-github-target");
+  let homeGitHubOpenTarget = "GitHub";
+  if (homeGitHubTarget) {
+    const platform = navigator.userAgentData?.platform || navigator.platform || "";
+    const isMobile = navigator.userAgentData?.mobile === true ||
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!isMobile && /^Win/i.test(platform)) {
+      homeGitHubOpenTarget = "GitHub Desktop";
+      homeGitHubTarget.href = "github-windows://openRepo/https://github.com/pascowl/pascowl.com";
+    } else if (!isMobile && /^Mac/i.test(platform)) {
+      homeGitHubOpenTarget = "GitHub Desktop";
+      homeGitHubTarget.href = "github-mac://openRepo/https://github.com/pascowl/pascowl.com";
+    } else if (isMobile) {
+      homeGitHubOpenTarget = "the GitHub app or website";
+    }
+    homeGitHubTarget.title = `Open the pascowl.com repository in ${homeGitHubOpenTarget}.`;
+  }
+  const githubAccount = document.querySelector("#github-account");
+  const githubAccountName = document.querySelector("#github-account-name");
   let homeVideoApiPlayer = null;
   const search = document.querySelector("#site-search");
   const results = document.querySelector("#search-results");
@@ -427,7 +443,6 @@
   let homeExplorerExpanded = new Set(["Content", "Content/Entries"]);
   let homeExplorerStatus = "";
   let terminalCursorFrame = 0;
-  let terminalMeasureContext;
   const pendingHomeEntryKey = "pascowl:pending-home-entry";
   let linkHintState = null;
   let lastKeys = "";
@@ -444,18 +459,12 @@
 
   if (webGitHubActions) webGitHubActions.hidden = false;
 
-  const themes = {
-    amber: { label: "Default Amber" },
-    terminator: { label: "The Terminator" },
-  };
-  const savedTheme = localStorage.getItem("transparent-theme");
-  const savedMode = localStorage.getItem("transparent-mode");
-  root.dataset.mode = ["dark", "light"].includes(savedMode) ? savedMode : "dark";
-  root.dataset.theme = Object.hasOwn(themes, savedTheme) ? savedTheme : "terminator";
-  if (!Object.hasOwn(themes, savedTheme)) {
-    localStorage.setItem("transparent-theme", root.dataset.theme);
-  }
-  root.dataset.glitchEffect = root.dataset.theme === "terminator" ? "none" : "crt";
+  const systemColorScheme = window.matchMedia("(prefers-color-scheme: light)");
+  root.dataset.mode = systemColorScheme.matches ? "light" : "dark";
+  root.dataset.theme = "terminator";
+  root.dataset.glitchEffect = "none";
+  localStorage.removeItem("transparent-theme");
+  localStorage.removeItem("transparent-mode");
 
   const terminatorRail = document.querySelector("#terminator-system-rail");
   const terminatorTime = document.querySelector("#terminator-system-time");
@@ -562,78 +571,15 @@
 
 
 
-  function updateThemeButton() {
-    const theme = themes[root.dataset.theme] || themes.terminator;
-    if (themeToggle) {
-      themeToggle.setAttribute("aria-label", `Current colour scheme: ${theme.label}. Click to change.`);
-      themeToggle.title = `${theme.label} · click to cycle colour schemes`;
-      themeToggle.setAttribute("aria-pressed", "true");
-    }
-    if (modeToggle) {
-      const mode = root.dataset.mode;
-      const nextMode = mode === "light" ? "dark" : "light";
-      modeToggle.setAttribute("aria-label", `Current mode: ${mode}. Switch to ${nextMode} mode.`);
-      modeToggle.title = `Current mode: ${mode}; click to switch to ${nextMode}`;
-      modeToggle.setAttribute("aria-pressed", String(mode === "light"));
-      modeToggle.dataset.modeIcon = mode;
-    }
-    for (const option of document.querySelectorAll("[data-theme-option]")) {
-      const active = option.dataset.themeOption === root.dataset.theme;
-      option.setAttribute("aria-checked", String(active));
-      option.classList.toggle("is-active", active);
-    }
-    for (const option of document.querySelectorAll("[data-mode-option]")) {
-      const active = option.dataset.modeOption === root.dataset.mode;
-      option.setAttribute("aria-checked", String(active));
-      option.classList.toggle("is-active", active);
-    }
-    updateTerminatorTelemetry();
+  function applySystemColorScheme() {
+    root.dataset.mode = systemColorScheme.matches ? "light" : "dark";
   }
 
-  function setTheme(themeName) {
-    if (!Object.hasOwn(themes, themeName)) return false;
-    root.dataset.theme = themeName;
-    if (themeName === "terminator") {
-      delete root.dataset.crtFlicker;
-      delete root.dataset.crtGlitch;
-      root.dataset.glitchEffect = "none";
-    } else {
-      root.dataset.glitchEffect = "crt";
-      startRandomCrtEffects();
-    }
-    localStorage.setItem("transparent-theme", themeName);
-    updateThemeButton();
-    return true;
+  if (typeof systemColorScheme.addEventListener === "function") {
+    systemColorScheme.addEventListener("change", applySystemColorScheme);
+  } else {
+    systemColorScheme.addListener(applySystemColorScheme);
   }
-
-  function setMode(modeName) {
-    if (modeName !== "dark" && modeName !== "light") return false;
-    root.dataset.mode = modeName;
-    localStorage.setItem("transparent-mode", modeName);
-    updateThemeButton();
-    return true;
-  }
-
-  function cycleTheme() {
-    const names = Object.keys(themes);
-    const next = (names.indexOf(root.dataset.theme) + 1) % names.length;
-    setTheme(names[next]);
-  }
-
-  function cycleMode() {
-    setMode(root.dataset.mode === "light" ? "dark" : "light");
-  }
-
-  themeToggle?.addEventListener("click", cycleTheme);
-  modeToggle?.addEventListener("click", cycleMode);
-  for (const option of document.querySelectorAll("[data-theme-option]")) {
-    option.addEventListener("click", () => setTheme(option.dataset.themeOption));
-  }
-  for (const option of document.querySelectorAll("[data-mode-option]")) {
-    option.addEventListener("click", () => setMode(option.dataset.modeOption));
-  }
-  updateThemeButton();
-
   function setHomeMusicControl(muted, { loading = false, error = false } = {}) {
     if (!homeMusicToggle) return;
     if (error) {
@@ -1412,7 +1358,17 @@
     editorStatus.dataset.state = state;
   }
 
-  function setAuthState(state, label) {
+  function setAuthState(state, label, username = "") {
+    if (homeGitHubTarget) {
+      const ownerAuthenticated = state === "signed-in" &&
+        username.toLocaleLowerCase() === "pascowl";
+      homeGitHubTarget.dataset.authenticated = String(ownerAuthenticated);
+      homeGitHubTarget.title = ownerAuthenticated
+        ? `Signed in to GitHub as pascowl. Open repository in ${homeGitHubOpenTarget}.`
+        : state === "signed-in"
+          ? `Signed in as ${username}; expected GitHub user is pascowl. Open repository in ${homeGitHubOpenTarget}.`
+          : `Expected GitHub account: pascowl. Sign-in status is not available. Open repository in ${homeGitHubOpenTarget}.`;
+    }
     if (authControl && authLabel) {
       authControl.dataset.authState = state;
       authLabel.textContent = label;
@@ -1422,7 +1378,20 @@
         ? "Sign out of Pascowl"
         : state === "unavailable"
           ? "The editor service has not been configured"
-          : "Sign in with GitHub";
+          : "Sign in as pascowl";
+    }
+    if (githubAccount && githubAccountName) {
+      const signedIn = state === "signed-in" && Boolean(username);
+      githubAccount.hidden = !signedIn;
+      if (signedIn) {
+        githubAccountName.textContent = username;
+        githubAccount.href = `https://github.com/${encodeURIComponent(username)}`;
+        githubAccount.setAttribute("aria-label", `GitHub account ${username}`);
+        githubAccount.title = username === "pascowl"
+          ? "Signed in as the repository owner, pascowl"
+          : `Signed in as ${username}; expected GitHub user is pascowl`;
+        githubAccount.dataset.expectedOwner = String(username === "pascowl");
+      }
     }
     updateGitHubSaveButton();
   }
@@ -1711,16 +1680,16 @@
       return;
     }
     if (!sessionId) {
-      setAuthState("signed-out", "Sign in with GitHub");
+      setAuthState("signed-out", "Sign in as pascowl");
       return;
     }
     try {
       const result = await apiRequest("/api/auth/status", { token: sessionId });
-      setAuthState("signed-in", `${result.username} · Sign out`);
+      setAuthState("signed-in", "Sign out", result.username);
     } catch (error) {
       sessionStorage.removeItem(sessionStorageKey);
       sessionId = "";
-      setAuthState("signed-out", "Sign in with GitHub");
+      setAuthState("signed-out", "Sign in as pascowl");
       if (error.status !== 401) console.error("GitHub session check failed:", error);
     }
   }
@@ -1752,7 +1721,7 @@
     } finally {
       sessionStorage.removeItem(sessionStorageKey);
       sessionId = "";
-      setAuthState("signed-out", "Sign in with GitHub");
+      setAuthState("signed-out", "Sign in as pascowl");
       setEditorStatus("Signed out. Your recovery link and draft are unchanged.");
     }
   }
@@ -1771,6 +1740,7 @@
     editorOverlay.hidden = false;
     const openGeneration = ++editorOpenGeneration;
     document.body.dataset.editMode = "true";
+    startEditingStudySession();
     if (noteContent) noteContent.hidden = true;
     if (noteEditButton) noteEditButton.hidden = true;
     const openingRevision = editorChangeRevision;
@@ -1831,6 +1801,7 @@
             setDraftStatus("local", "Local draft");
             setEditorStatus(`Your edits were kept; the latest source could not be loaded. ${error.message}`, "local");
           } else if (!local) {
+            stopEditingStudySession();
             editorOverlay.hidden = true;
             if (noteContent) noteContent.hidden = false;
             if (noteEditButton) noteEditButton.hidden = false;
@@ -1993,6 +1964,7 @@
     editorFullscreen?.setAttribute("aria-pressed", "false");
     editorFullscreen?.setAttribute("aria-label", "Enter fullscreen editing");
     if (editorFullscreen) editorFullscreen.title = "Enter fullscreen editing";
+    stopEditingStudySession();
     editorOverlay.hidden = true;
     delete document.body.dataset.editMode;
     noteEditButton?.focus({ preventScroll: true });
@@ -2043,6 +2015,7 @@
   const studyStorageKey = "pascowl:study-sessions";
   const studyTrashRetentionMs = 14 * 24 * 60 * 60 * 1000;
   const selectedStudySessionIds = new Set();
+  let editingStudySessionId = "";
 
   function isStudyTimestamp(value) {
     return typeof value === "string" && Number.isFinite(Date.parse(value));
@@ -2491,6 +2464,35 @@
     return session;
   }
 
+  function startEditingStudySession(topic = "") {
+    if (editingStudySessionId) return;
+    try {
+      const context = currentStudyContext();
+      const noteName = context.noteTitle || context.notePath.split("/").pop()?.replace(/\.md$/iu, "");
+      const session = startStudySession((topic || `Editing ${noteName || "note"}`).slice(0, 120));
+      editingStudySessionId = session.id;
+    } catch (error) {
+      console.error("Could not start the automatic study session:", error);
+      const message = `Editing is available, but this study session could not be logged. ${error.message}`;
+      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message, "error");
+      else showCommandMessage(message);
+    }
+  }
+
+  function stopEditingStudySession() {
+    if (!editingStudySessionId) return;
+    const id = editingStudySessionId;
+    editingStudySessionId = "";
+    try {
+      stopStudySession(id);
+    } catch (error) {
+      console.error("Could not finish the automatic study session:", error);
+      const message = `The editor closed, but its study session could not be completed. ${error.message}`;
+      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message, "error");
+      else showCommandMessage(message);
+    }
+  }
+
   function moveStudySessionsToTrash(sessionIds) {
     const store = readStudyStore();
     const selectedIds = new Set(sessionIds);
@@ -2571,9 +2573,6 @@
   function initializeHomeStudyGraph() {
     if (!homeAsciiLogo || homeStudyGraphInitialized) return;
     const lines = homeAsciiLogo.textContent.replace(/\r\n/gu, "\n").split("\n");
-    const columnCount = Math.max(...lines.map((line) => [...line].length));
-    homeAsciiCharacterCount = columnCount;
-    homeAsciiLineCount = lines.length;
     const positions = [];
     const brailleDots = [
       { bit: 0, x: 0, y: 0 },
@@ -2798,18 +2797,17 @@
   }
 
   function renderHomeStudyStatus(store = null) {
-    if (!homeActiveSessionCount || !homeDoneSessionCount) return;
     try {
       const studyStore = store || readStudyStore();
       const activeSessions = studyStore.activeSessions;
-      homeActiveSessionCount.textContent = String(activeSessions.length);
-      homeDoneSessionCount.textContent = String(studyStore.sessions.length);
+      if (homeActiveSessionCount) homeActiveSessionCount.textContent = String(activeSessions.length);
+      if (homeDoneSessionCount) homeDoneSessionCount.textContent = String(studyStore.sessions.length);
       renderHomeStudySessions(studyStore);
       renderHomeStudyGraph(studyStore);
     } catch (error) {
       console.error("Could not read the local study session for the homepage status:", error);
-      homeActiveSessionCount.textContent = "ERROR";
-      homeDoneSessionCount.textContent = "ERROR";
+      if (homeActiveSessionCount) homeActiveSessionCount.textContent = "ERROR";
+      if (homeDoneSessionCount) homeDoneSessionCount.textContent = "ERROR";
       if (homeSessionList) {
         const error = document.createElement("li");
         error.textContent = "Study session history is unavailable.";
@@ -2834,7 +2832,9 @@
 
   function renderStudyDashboard() {
     if (!studyDashboard) {
-      renderHomeStudyStatus();
+      if (homeAsciiLogo || homeActiveSessionCount || homeDoneSessionCount || homeSessionList) {
+        renderHomeStudyStatus();
+      }
       return;
     }
     try {
@@ -3064,7 +3064,7 @@
   }
 
   paletteCommands = [
-    { id: "open-settings", title: "Open theme settings", detail: "Choose a colour scheme and appearance." },
+    { id: "open-settings", title: "Open appearance settings", detail: "Appearance follows your system setting." },
     { id: "open-study-dashboard", title: "Open Study dashboard", detail: "Review local sessions and reflections." },
     { id: "start-study-session", title: "Start study session", detail: "Choose a topic and begin a local timer." },
     { id: "stop-study-session", title: "End study session", detail: "Finish the active local study timer." },
@@ -3072,10 +3072,6 @@
     { id: "print-settings", title: "Printer settings", detail: "Choose a print typeface and compact or standard margins." },
     { id: "toggle-editing", title: "Toggle note editing", detail: "Switch between the note and its Markdown source." },
     { id: "line-length", title: "Toggle readable line length", detail: "Change the note reading column width." },
-    { id: "theme-amber", title: "Colour scheme: Default Amber", detail: "Warm amber phosphor." },
-    { id: "theme-terminator", title: "Colour scheme: The Terminator", detail: "Skynet black, thermal red and infrared amber." },
-    { id: "mode-dark", title: "Appearance: Dark", detail: "Use the dark version of the current colour scheme." },
-    { id: "mode-light", title: "Appearance: Light", detail: "Use the light version of the current colour scheme." },
     { id: "save-draft", title: "Save draft", detail: "Sync a cloud draft when configured; otherwise keep it in this browser." },
     { id: "save-close", title: "Save and close (:wq)", detail: "Request a GitHub commit if signed in as pascowl." },
     { id: "download", title: "Download Markdown", detail: "Export this note to a .md file." },
@@ -3118,24 +3114,6 @@
 
   function openCommandPalette() {
     if (!commandPalette || !commandPaletteInput) return;
-    const currentTheme = themes[root.dataset.theme] || themes.terminator;
-    const currentThemeId = `theme-${root.dataset.theme}`;
-    const currentCommand = paletteCommands.find((command) => command.id === currentThemeId);
-    if (currentCommand) {
-      currentCommand.title = `Current theme: ${currentTheme.label}`;
-      currentCommand.detail = "This theme is active.";
-    }
-    for (const command of paletteCommands) {
-      if (command.id.startsWith("theme-") && command.id !== currentThemeId) {
-        const themeName = command.id.slice("theme-".length);
-        if (themes[themeName]) {
-          command.title = `Colour scheme: ${themes[themeName].label}`;
-          command.detail = themeName === "terminator"
-            ? "Skynet black, thermal red and infrared amber."
-            : "Warm amber phosphor.";
-        }
-      }
-    }
     commandPaletteReturnFocus = document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;
@@ -3958,14 +3936,6 @@
       const message = `Readable line length ${readable ? "enabled" : "disabled"}.`;
       if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
       else showCommandMessage(message);
-    } else if (id.startsWith("theme-")) {
-      const themeName = id.slice("theme-".length);
-      setTheme(themeName);
-      const message = `Colour scheme: ${themes[themeName].label}.`;
-      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
-      else showCommandMessage(message);
-    } else if (id.startsWith("mode-")) {
-      applyModeCommand(id.slice("mode-".length));
     } else if (id === "save-draft") persistDraftNow();
     else if (id === "save-close") saveAndQuit();
     else if (id === "download") downloadMarkdown();
@@ -4068,7 +4038,7 @@
       if (error.status === 401) {
         sessionStorage.removeItem(sessionStorageKey);
         sessionId = "";
-        setAuthState("signed-out", "Sign in with GitHub");
+        setAuthState("signed-out", "Sign in as pascowl");
         setDraftStatus("cloud", "Cloud draft · Sign-in needed");
         setEditorStatus("Draft synced but GitHub sign-in expired. Sign in again; the draft is safe.");
       } else {
@@ -4125,7 +4095,7 @@
       if (error.status === 401) {
         sessionStorage.removeItem(sessionStorageKey);
         sessionId = "";
-        setAuthState("signed-out", "Sign in with GitHub");
+        setAuthState("signed-out", "Sign in as pascowl");
         rememberGitHubCommit();
         setEditorStatus("GitHub sign-in expired. Reconnect to commit this safely synced draft.", "cloud");
         const started = await beginGitHubLogin();
@@ -4369,43 +4339,17 @@
     void toggleZenMode();
   }, true);
 
-  function applyModeCommand(value = "") {
-    const requestedMode = value.trim().toLocaleLowerCase();
-    const mode = requestedMode || (root.dataset.mode === "light" ? "dark" : "light");
-    if (!setMode(mode)) {
-      const message = "Use :mode light or :mode dark.";
-      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
-      else showCommandMessage(message);
-      return;
-    }
-    const message = `${mode[0].toLocaleUpperCase()}${mode.slice(1)} mode enabled.`;
+  function applyModeCommand() {
+    const message = "Appearance follows your device’s system setting. Change dark/light mode in your system preferences.";
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
   }
 
   function applyThemeCommand(value) {
     const normalized = value.trim().toLocaleLowerCase();
-    if (normalized === "light" || normalized === "dark") {
-      applyModeCommand(normalized);
-      return;
-    }
-    const schemes = {
-      amber: "amber",
-      "default amber": "amber",
-      "default-amber": "amber",
-      terminator: "terminator",
-      "the terminator": "terminator",
-      skynet: "terminator",
-    };
-    const themeName = schemes[normalized];
-    if (!themeName) {
-      const message = "Use :colorscheme terminator|amber, or :mode light|dark.";
-      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
-      else showCommandMessage(message);
-      return;
-    }
-    setTheme(themeName);
-    const message = `Colour scheme: ${themes[themeName].label}.`;
+    const message = normalized === "terminator" || normalized === "the terminator" || normalized === "skynet"
+      ? "The Terminator theme is active."
+      : "Default Amber is archived. The active theme is The Terminator.";
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
   }
@@ -5067,6 +5011,7 @@
     homeEntryBuffer = "";
     commandInput.value = "";
     root.dataset.homeMode = homeVimMode ? "vim" : "search";
+    stopEditingStudySession();
     homeEntryMode = false;
     commandInput.parentElement?.classList.remove("is-entry");
     commandForm?.classList.remove("is-command");
@@ -5111,7 +5056,7 @@
       if (error.status === 401) {
         sessionStorage.removeItem(sessionStorageKey);
         sessionId = "";
-        setAuthState("signed-out", "Sign in with GitHub");
+        setAuthState("signed-out", "Sign in as pascowl");
         showCommandMessage("GitHub sign-in expired. Reconnecting; your entry is kept in this tab.");
         await beginGitHubLogin();
         return;
@@ -5139,7 +5084,6 @@
     commandInput.focus({ preventScroll: true });
     commandInput.setSelectionRange(1, 1);
     resizeTerminalInput();
-    positionHomeCommandCursor();
     updateTerminalLineNumbers();
     scheduleTerminalCursorPosition();
   }
@@ -5175,11 +5119,13 @@
       }
     }
     closeHomeFileExplorer();
+    if (homeEntryMode) stopEditingStudySession();
     homeVimMode = false;
     homeEntryMode = false;
     root.dataset.homeMode = "search";
     commandInput.parentElement?.classList.remove("is-entry");
     commandInput.value = "";
+    resizeTerminalInput();
     updateTerminalLineNumbers();
     scheduleTerminalCursorPosition();
     commandInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -5217,6 +5163,7 @@
         showCommandMessage(`Could not restore the saved entry draft. ${error.message}`);
       }
       homeEntryMode = Boolean(restoredEntry);
+      if (homeEntryMode) startEditingStudySession("Quick entry");
       homeEntryBuffer = buffer || restoredEntry;
       root.dataset.homeMode = "vim";
       commandInput.parentElement?.classList.toggle("is-entry", homeEntryMode);
@@ -5229,6 +5176,7 @@
       updateTerminalLineNumbers();
       scheduleTerminalCursorPosition();
     } else if (command === ":search") {
+      if (homeEntryMode) stopEditingStudySession();
       homeVimMode = false;
       homeEntryMode = false;
       root.dataset.homeMode = "search";
@@ -5282,7 +5230,7 @@
       return;
     }
     if (command === ":help" || command === "help") {
-      showCommandMessage("Home terminal: i to insert, Esc for normal, h/j/k/l, w/b/e, x, dd/dw/cw/D/C, v for Visual, Ctrl+V for Visual Block; gg/G jump to the first/last line, and counts work with motions/operators and paste (5p pastes five times). :w saves quick entries to Content/Entries/YYYY-MM-DD.md; :Ex and :Exp both open the Content file explorer. In the explorer use j/k, h/l, Enter, m to move, r to rename, d to move to Trash, Alt+M to move, and q to close. Shift+Z then Shift+Q exits Vim mode; Shift+Enter adds a line. Commands: :v or :vi enables Vim, :q or :exit returns to Search. Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. Ctrl+O opens Search. Print: :print or :p; printer options: :print settings. Study: :study opens the dashboard; :study start Macbeth begins a timer. Other commands: :courses, :dictionary, :new/:n, :mode, :colorscheme; Alt+M opens the explorer or moves its selected file.");
+      showCommandMessage("Home terminal: i to insert, Esc for normal, h/j/k/l, w/b/e, x, dd/dw/cw/D/C, v for Visual, Ctrl+V for Visual Block; gg/G jump to the first/last line, and counts work with motions/operators and paste (5p pastes five times). :w saves quick entries to Content/Entries/YYYY-MM-DD.md; :Ex and :Exp both open the Content file explorer. In the explorer use j/k, h/l, Enter, m to move, r to rename, d to move to Trash, Alt+M to move, and q to close. Shift+Z then Shift+Q exits Vim mode; Shift+Enter adds a line. Commands: :v or :vi enables Vim, :q or :exit returns to Search. Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. Ctrl+O opens Search. Print: :print or :p; printer options: :print settings. Study: :study opens the dashboard; :study start Macbeth begins a timer. Other commands: :courses, :dictionary, :new/:n, :mode (system appearance info), :colorscheme; Alt+M opens the explorer or moves its selected file.");
       return;
     }
     const newCommand = query.match(/^:(?:new|n)(?:\s+(.+))?$/iu);
@@ -5305,12 +5253,12 @@
       return;
     }
     if (command === ":colorscheme" || command === ":theme") {
-      showCommandMessage("Use :colorscheme terminator|amber, or :mode light|dark.");
+      showCommandMessage("The Terminator theme is active; Default Amber is archived. Appearance follows your system setting.");
       return;
     }
     if (command === ":commands" || command === ":palette") {
       if (commandPalette && commandPaletteInput) openCommandPalette();
-      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode light|dark, or :colorscheme terminator|amber.");
+      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode, or :colorscheme.");
       return;
     }
     if (command === ":readable") {
@@ -5437,6 +5385,7 @@
     event.preventDefault();
     const value = commandInput.value;
     commandInput.value = "";
+    if (homeEntryMode) stopEditingStudySession();
     homeEntryMode = false;
     commandInput.parentElement?.classList.remove("is-entry");
     commandForm.classList.remove("is-command");
@@ -5569,6 +5518,7 @@
   window.addEventListener("storage", (event) => {
     if (event.key === studyStorageKey) renderStudyDashboard();
   });
+  window.addEventListener("pagehide", stopEditingStudySession);
   renderStudyDashboard();
   showHomeReflectionSavedStatus();
   if (homeIndexStatus) {
@@ -5698,7 +5648,6 @@
 
   commandInput?.addEventListener("input", async () => {
     resizeTerminalInput();
-    if (homeCommandMode) positionHomeCommandCursor();
     updateTerminalLineNumbers();
     scheduleTerminalCursorPosition();
     if (homeVimMode && homeEntryMode && !homeCommandMode) {
@@ -6069,84 +6018,41 @@
 
   function resizeTerminalInput() {
     if (!commandInput) return;
-    const graphRect = homeAsciiLogo && !homeAsciiLogo.hidden
-      ? homeAsciiLogo.getBoundingClientRect()
-      : null;
-    if (graphRect?.width && graphRect.height && commandForm) {
-      const stage = homeAsciiLogo.parentElement;
-      const stageRect = stage?.getBoundingClientRect();
-      commandForm.style.setProperty("--terminal-area-width", `${graphRect.width}px`);
-      commandForm.style.setProperty("--terminal-area-height", `${graphRect.height}px`);
-      if (!stage || !homeAsciiCharacterCount || !homeAsciiLineCount) {
-        console.error("Could not align the homepage terminal to its ASCII grid.");
-        return;
-      }
-      const dotGrid = homeAsciiLogo.querySelector(".home-ascii-dot-grid");
-      const firstDot = dotGrid?.firstElementChild;
-      if (!dotGrid || !firstDot) {
-        console.error("Could not measure the homepage ASCII dots.");
-        return;
-      }
-      const dotSize = firstDot.getBoundingClientRect().width;
-      const dotGap = Number.parseFloat(window.getComputedStyle(dotGrid).columnGap);
-      if (!Number.isFinite(dotSize) || !Number.isFinite(dotGap)) {
-        console.error("Could not measure the homepage ASCII grid spacing.");
-        return;
-      }
-      const dotMargin = dotSize + dotGap;
-      commandForm.style.setProperty("--terminal-dot-margin", `${dotMargin}px`);
-      if (stageRect) {
-        commandForm.style.left = `${graphRect.left - stageRect.left + graphRect.width / 2}px`;
-        commandForm.style.top = `${graphRect.top - stageRect.top + graphRect.height / 2}px`;
-      }
-      const inputStyle = window.getComputedStyle(commandInput);
-      const baseFontSize = Number.parseFloat(inputStyle.fontSize);
-      if (!terminalMeasureContext) {
-        terminalMeasureContext = document.createElement("canvas").getContext("2d");
-      }
-      if (!terminalMeasureContext) {
-        console.error("Could not measure the homepage terminal font.");
-        return;
-      }
-      terminalMeasureContext.font = `${inputStyle.fontStyle} ${inputStyle.fontWeight} ${baseFontSize}px ${inputStyle.fontFamily}`;
-      const letterSpacing = inputStyle.letterSpacing === "normal"
-        ? 0
-        : Number.parseFloat(inputStyle.letterSpacing);
-      const glyphWidth = terminalMeasureContext.measureText("M").width + letterSpacing;
-      const characterWidth = (graphRect.width - 2 * dotMargin) / homeAsciiCharacterCount;
-      const lineHeight = (graphRect.height - 2 * dotMargin) / homeAsciiLineCount;
-      const fontSize = baseFontSize * characterWidth / glyphWidth;
-      commandInput.style.fontSize = `${fontSize}px`;
-      commandInput.style.lineHeight = `${lineHeight}px`;
-      const borderTop = Number.parseFloat(inputStyle.borderTopWidth) || 0;
-      const borderBottom = Number.parseFloat(inputStyle.borderBottomWidth) || 0;
-      const commandTopPadding = Math.max(
-        dotMargin,
-        graphRect.height - lineHeight - dotMargin - borderTop - borderBottom,
-      );
-      commandInput.style.paddingTop = `${homeCommandMode ? commandTopPadding : dotMargin}px`;
-      commandForm.style.setProperty("--terminal-character-width", `${characterWidth}px`);
-      commandForm.style.setProperty("--terminal-line-height", `${lineHeight}px`);
+    const vimEditorActive = homeVimMode;
+    commandForm?.classList.toggle("is-vim-active", vimEditorActive);
+    if (vimEditorActive) {
+      commandInput.style.height = "100%";
+      commandInput.style.minHeight = "0";
+      commandInput.style.maxHeight = "100%";
+      const style = window.getComputedStyle(commandInput);
+      const lineHeight = Number.parseFloat(style.lineHeight) ||
+        (Number.parseFloat(style.fontSize) || 16) * 1.55;
+      const verticalPadding = Math.max(0, (commandInput.clientHeight - lineHeight) / 2);
+      commandInput.style.paddingTop = `${verticalPadding}px`;
+      commandInput.style.paddingBottom = `${verticalPadding}px`;
       if (terminalLineNumbers) {
-        const lineNumberStyle = window.getComputedStyle(terminalLineNumbers);
-        const lineNumberWidth = Number.parseFloat(lineNumberStyle.width) ||
-          Number.parseFloat(window.getComputedStyle(root).fontSize) * 1.4;
-        terminalLineNumbers.style.left = `${-dotMargin - lineNumberWidth}px`;
-        terminalLineNumbers.style.top = `${dotMargin}px`;
+        const borderTopWidth = Number.parseFloat(style.borderTopWidth) || 0;
+        terminalLineNumbers.style.top = `${verticalPadding + borderTopWidth}px`;
         terminalLineNumbers.style.lineHeight = `${lineHeight}px`;
       }
-      commandInput.style.height = `${graphRect.height}px`;
-      commandInput.style.minHeight = `${graphRect.height}px`;
-      commandInput.style.maxHeight = `${graphRect.height}px`;
       return;
     }
 
+    commandInput.style.removeProperty("min-height");
+    commandInput.style.removeProperty("max-height");
+    commandInput.style.removeProperty("padding-top");
+    commandInput.style.removeProperty("padding-bottom");
+    terminalLineNumbers?.style.removeProperty("top");
+    terminalLineNumbers?.style.removeProperty("line-height");
     commandInput.style.height = "auto";
     const fallbackHeight = Math.min(window.innerHeight * 0.6, 192);
     commandInput.style.height = `${Math.max(56, Math.min(commandInput.scrollHeight, fallbackHeight))}px`;
   }
 
-  window.addEventListener("resize", resizeTerminalInput, { passive: true });
+  window.addEventListener("resize", () => {
+    resizeTerminalInput();
+    scheduleTerminalCursorPosition();
+  }, { passive: true });
 
   function previousTextPosition(value, position) {
     if (position <= 0) return 0;
@@ -6179,7 +6085,9 @@
     const mirrorStyle = mirror.style;
     mirrorStyle.left = "0";
     mirrorStyle.top = "0";
-    mirrorStyle.width = `${field.clientWidth}px`;
+    const horizontalBorders = (Number.parseFloat(style.borderLeftWidth) || 0) +
+      (Number.parseFloat(style.borderRightWidth) || 0);
+    mirrorStyle.width = `${field.clientWidth + horizontalBorders}px`;
     mirrorStyle.boxSizing = style.boxSizing;
     mirrorStyle.padding = style.padding;
     mirrorStyle.border = style.border;
@@ -6191,35 +6099,16 @@
     mirrorStyle.textIndent = style.textIndent;
     mirrorStyle.textTransform = style.textTransform;
     mirrorStyle.textRendering = style.textRendering;
+    mirrorStyle.fontKerning = style.fontKerning;
+    mirrorStyle.fontVariantLigatures = style.fontVariantLigatures;
+    mirrorStyle.fontFeatureSettings = style.fontFeatureSettings;
+    mirrorStyle.fontVariationSettings = style.fontVariationSettings;
+    mirrorStyle.direction = style.direction;
+    mirrorStyle.unicodeBidi = style.unicodeBidi;
     mirrorStyle.whiteSpace = "pre-wrap";
     mirrorStyle.overflowWrap = "anywhere";
     mirrorStyle.tabSize = style.tabSize;
     return mirror;
-  }
-
-  function positionHomeCommandCursor() {
-    if (!homeCommandMode || !commandInput || !commandForm) return;
-    const wrapper = commandInput.parentElement;
-    const cursor = wrapper?.querySelector(".block-cursor");
-    if (!wrapper || !cursor) return;
-    const style = window.getComputedStyle(commandInput);
-    const characterWidth = Number.parseFloat(
-      commandForm.style.getPropertyValue("--terminal-character-width"),
-    );
-    const dotMargin = Number.parseFloat(
-      commandForm.style.getPropertyValue("--terminal-dot-margin"),
-    );
-    const lineHeight = Number.parseFloat(style.lineHeight) || 16;
-    const position = commandInput.selectionStart ?? commandInput.value.length;
-    setTerminalCursorGlyph(cursor, commandInput.value, position, style);
-    cursor.style.left = `${
-      (Number.parseFloat(style.borderLeftWidth) || 0) +
-      dotMargin +
-      position * characterWidth -
-      commandInput.scrollLeft
-    }px`;
-    cursor.style.top = `${wrapper.clientHeight - lineHeight - dotMargin}px`;
-    cursor.style.height = `${lineHeight}px`;
   }
 
   function scheduleTerminalCursorPosition() {
@@ -6231,10 +6120,6 @@
       const cursor = wrapper?.querySelector(".block-cursor");
       if (!wrapper || !cursor) return;
 
-      if (homeCommandMode && commandForm) {
-        positionHomeCommandCursor();
-        return;
-      }
       const style = window.getComputedStyle(commandInput);
       const mirror = createTerminalInputMirror(commandInput, style);
       const position = (vimInputMode === "visual" || vimInputMode === "visual-block") &&
@@ -6259,13 +6144,17 @@
       const topInset = (Number.parseFloat(style.borderTopWidth) || 0) +
         (Number.parseFloat(style.paddingTop) || 0);
       const bottomInset = Number.parseFloat(style.paddingBottom) || 0;
-      const visibleTop = textTop - commandInput.scrollTop;
       let nextScrollTop = commandInput.scrollTop;
-      if (visibleTop < topInset) {
-        nextScrollTop = textTop - topInset;
-      } else if (visibleTop + lineHeight > commandInput.clientHeight - bottomInset) {
-        nextScrollTop = textTop + lineHeight -
-          (commandInput.clientHeight - bottomInset);
+      if (homeVimMode) {
+        nextScrollTop = textTop + lineHeight / 2 - commandInput.clientHeight / 2;
+      } else {
+        const visibleTop = textTop - commandInput.scrollTop;
+        if (visibleTop < topInset) {
+          nextScrollTop = textTop - topInset;
+        } else if (visibleTop + lineHeight > commandInput.clientHeight - bottomInset) {
+          nextScrollTop = textTop + lineHeight -
+            (commandInput.clientHeight - bottomInset);
+        }
       }
       const maxScrollTop = Math.max(0, commandInput.scrollHeight - commandInput.clientHeight);
       nextScrollTop = Math.max(0, Math.min(maxScrollTop, nextScrollTop));
@@ -6298,8 +6187,11 @@
   }
 
   function setHomeEntryMode(enabled) {
+    const wasEnabled = homeEntryMode;
     homeEntryMode = enabled;
     if (enabled && commandInput) homeEntryBuffer = commandInput.value;
+    if (enabled) startEditingStudySession("Quick entry");
+    else if (wasEnabled) stopEditingStudySession();
     commandInput?.parentElement?.classList.toggle("is-entry", enabled);
     if (terminalMode && vimInputMode === "insert") {
       terminalMode.textContent = enabled ? "ENTRY · INSERT" : "INSERT";

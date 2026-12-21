@@ -1,0 +1,55 @@
+/* Pascowl Default Amber theme archived on 2026-12-21 from app version 0.1.2. */
+:root[data-theme="amber"] {
+  color-scheme: dark;
+  --paper: #100b05;
+  --paper-deep: #191108;
+  --ink: #f3dfb8;
+  --muted: #b7a17c;
+  --line: rgb(255 196 105 / 20%);
+  --glass: rgb(255 203 126 / 5%);
+  --glass-strong: rgb(255 220 165 / 9%);
+  --accent: #ffbd5b;
+  --accent-warm: #f3d9a4;
+  --accent-soft: rgb(255 181 73 / 12%);
+  --selection: rgb(255 184 77 / 25%);
+  --glass-edge: rgb(255 217 162 / 20%);
+  --cursor: var(--accent);
+  --phosphor-glow: rgb(255 185 87 / 68%);
+  --crt-edge: rgb(0 0 0 / 58%);
+  --mode-visual: #ff788b;
+  --mode-insert: #39d353;
+  --vim-cursor: var(--accent);
+  --vim-cursor-glow: rgb(255 185 87 / 68%);
+  --status-cloud: #83c8ff;
+  --status-pushed: #86dda5;
+  --status-uncommitted: #ff78a6;
+  --status-error: #ff8a7a;
+  --type-pages: #8ecaff;
+  --type-notes: #ffd27a;
+  --type-dictionary: #86e5a5;
+}
+
+:root[data-theme="amber"][data-mode="light"] {
+  color-scheme: light;
+  --paper: #f7f1e7;
+  --paper-deep: #eee5d7;
+  --ink: #352919;
+  --muted: #76674f;
+  --line: rgb(95 72 41 / 19%);
+  --glass: rgb(97 74 43 / 4%);
+  --glass-strong: rgb(97 74 43 / 8%);
+  --accent: #9a5c08;
+  --accent-warm: #b17722;
+  --accent-soft: rgb(171 105 24 / 12%);
+  --selection: rgb(171 105 24 / 22%);
+  --glass-edge: rgb(91 70 43 / 20%);
+  --cursor: var(--accent);
+  --phosphor-glow: rgb(169 105 30 / 32%);
+  --crt-edge: rgb(39 31 20 / 13%);
+  --mode-visual: #a53d4c;
+  --mode-insert: #287452;
+  --status-cloud: #315f8a;
+  --status-pushed: #367144;
+  --status-uncommitted: #b52c58;
+  --status-error: #a03c32;
+}

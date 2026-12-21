@@ -32,6 +32,5 @@ enableGitInfo = true
     name = "Roadmap"
     pageRef = "/roadmap"
     weight = 40
-
 [markup.goldmark.renderer]
   unsafe = false

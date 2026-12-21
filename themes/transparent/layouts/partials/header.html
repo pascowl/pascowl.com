@@ -17,7 +17,6 @@
       <span class="sr-only">Search pages and Markdown files</span>
       <input id="site-search" type="search" placeholder="Search" aria-label="Search pages and Markdown files" autocomplete="off">
     </label>
-    {{ partial "theme-controls.html" . }}
     {{ with site.Params.editorApiBase }}{{ partial "auth-control.html" $ }}{{ end }}
   </div>
   <div class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></div>
