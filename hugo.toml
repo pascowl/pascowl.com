@@ -15,22 +15,26 @@ enableGitInfo = true
   editorApiBase = ""
   version = "0.1.2"
 
+[[cascade]]
+  [cascade.target]
+    kind = "section"
+    path = "/dictionary"
+  [cascade.build]
+    render = "never"
+    list = "never"
+
 [menu]
   [[menu.main]]
-    name = "Courses"
-    pageRef = "/Courses"
+    name = "Library"
+    pageRef = "/library"
     weight = 10
   [[menu.main]]
-    name = "Dictionary"
-    pageRef = "/dictionary"
+    name = "About"
+    pageRef = "/about"
     weight = 20
-  [[menu.main]]
-    name = "Study"
-    pageRef = "/study"
-    weight = 30
   [[menu.main]]
     name = "Roadmap"
     pageRef = "/roadmap"
-    weight = 40
+    weight = 30
 [markup.goldmark.renderer]
   unsafe = false

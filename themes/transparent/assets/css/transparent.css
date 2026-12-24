@@ -5432,6 +5432,214 @@ body[data-source-path="Content/roadmap.md"] .note-content > p {
     color-mix(in srgb, var(--paper-deep) 82%, transparent);
 }
 
+.content-category-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.content-category-list .course-shelf-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+}
+
+.content-category-list .course-shelf-link span {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.github-contributions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--paper) 48%, transparent);
+}
+
+.github-contributions-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.github-contributions-header h2 {
+  margin: 0.25rem 0 0;
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+}
+
+.github-contributions-header > a {
+  flex: 0 0 auto;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.github-contributions-header > a:hover,
+.github-contributions-header > a:focus-visible {
+  color: var(--accent);
+}
+
+.github-contributions-status,
+.github-contributions-source {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.github-contributions-status[data-state="error"] {
+  color: var(--status-error);
+}
+
+.github-contributions-chart {
+  --contribution-cell-size: 0.45rem;
+  --contribution-cell-gap: 0.2rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.github-contributions-chart-content {
+  width: max-content;
+}
+
+.github-contribution-months,
+.github-contribution-grid-wrap {
+  display: grid;
+  grid-template-columns: 2.25rem max-content;
+  column-gap: var(--contribution-cell-gap);
+  width: max-content;
+}
+
+.github-contribution-months {
+  grid-template-columns: 2.25rem repeat(var(--contribution-weeks, 53), var(--contribution-cell-size));
+  gap: var(--contribution-cell-gap);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.58rem;
+}
+
+.github-contribution-months span {
+  white-space: nowrap;
+}
+
+.github-contribution-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, var(--contribution-cell-size));
+  gap: var(--contribution-cell-gap);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.53rem;
+  line-height: var(--contribution-cell-size);
+}
+
+.github-contribution-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--contribution-weeks, 53), var(--contribution-cell-size));
+  grid-template-rows: repeat(7, var(--contribution-cell-size));
+  gap: var(--contribution-cell-gap);
+  width: max-content;
+}
+
+.github-contribution-day {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 2px;
+  background: var(--github-contribution-empty);
+}
+
+.github-contribution-day[data-level="1"] {
+  border-color: var(--github-contribution-one);
+  background: var(--github-contribution-one);
+}
+
+.github-contribution-day[data-level="2"] {
+  border-color: var(--github-contribution-two);
+  background: var(--github-contribution-two);
+}
+
+.github-contribution-day[data-level="3"] {
+  border-color: var(--github-contribution-three);
+  background: var(--github-contribution-three);
+}
+
+.github-contribution-day[data-level="4"] {
+  border-color: var(--github-contribution-four);
+  background: var(--github-contribution-four);
+}
+
+.github-contribution-day.is-outside-range {
+  visibility: hidden;
+}
+
+.github-contributions-legend {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.56rem;
+}
+
+.github-contributions-legend span:first-child {
+  margin-right: 0.15rem;
+}
+
+.github-contributions-legend span:last-child {
+  margin-left: 0.15rem;
+}
+
+.github-contributions-legend i {
+  display: block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 2px;
+  background: var(--github-contribution-empty);
+}
+
+.github-contributions-legend i[data-level="1"] {
+  border-color: var(--github-contribution-one);
+  background: var(--github-contribution-one);
+}
+
+.github-contributions-legend i[data-level="2"] {
+  border-color: var(--github-contribution-two);
+  background: var(--github-contribution-two);
+}
+
+.github-contributions-legend i[data-level="3"] {
+  border-color: var(--github-contribution-three);
+  background: var(--github-contribution-three);
+}
+
+.github-contributions-legend i[data-level="4"] {
+  border-color: var(--github-contribution-four);
+  background: var(--github-contribution-four);
+}
+
+.github-contributions-source {
+  font-size: 0.65rem;
+}
+
 .about-infographic-heading h2 {
   margin: 0.25rem 0 0.35rem;
   font-size: clamp(1.35rem, 2.8vw, 1.8rem);
@@ -5572,15 +5780,6 @@ body[data-source-path="Content/roadmap.md"] .note-content > p {
 @media (max-width: 700px) {
   .about-feature-grid {
     grid-template-columns: 1fr;
-  }
-
-  .about-milestone-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 0.85rem;
-  }
-
-  .about-milestone-list::before {
-    display: none;
   }
 }
 

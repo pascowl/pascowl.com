@@ -54,17 +54,14 @@
       </div>
       <h1>{{ .Title }}</h1>
       <p class="note-file-path" id="note-file-path">Content/{{ replace .File.Path "\\" "/" }}</p>
-      {{ if eq .Section "courses" }}
-        {{ $period := .Params.period | default .Parent.Params.period }}
-        {{ if or .Params.note_type .Params.date .Params.source .Params.tags $period }}
+      {{ if or .Params.note_type .Params.date .Params.period .Params.source .Params.tags }}
           <dl class="note-meta">
             {{ with .Params.note_type }}<div><dt>Note type</dt><dd>{{ . }}</dd></div>{{ end }}
             {{ with .Params.date }}<div><dt>Date</dt><dd>{{ .Format "2 January 2006" }}</dd></div>{{ end }}
-            {{ with $period }}<div><dt>Period</dt><dd>{{ . }}</dd></div>{{ end }}
+            {{ with .Params.period }}<div><dt>Period</dt><dd>{{ . }}</dd></div>{{ end }}
             {{ with .Params.source }}<div><dt>Source</dt><dd>{{ . }}</dd></div>{{ end }}
             {{ with .Params.tags }}<div><dt>Tags</dt><dd>{{ delimit . ", " }}</dd></div>{{ end }}
           </dl>
-        {{ end }}
       {{ end }}
     </header>
     {{ partial "editor.html" . }}

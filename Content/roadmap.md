@@ -5,16 +5,16 @@ description: Current status and next steps for JPR.
 
 ## Current status
 
-**Study Sessions v1 is implemented locally, but not deployed.** The site has searchable Markdown notes, Vim-style editing, dictionary links, and a local Study dashboard with session timers, reflections, activity, and data export/import.
+The site has a searchable Markdown library, Vim-style editing, dictionary links, and a live GitHub contributions chart on the About page.
 
 ## Current focus
 
-Verify the latest web workflows and deploy them. Study records remain on this device and do not sync.
+Keep the core workflow dependable: find a note, create one, and edit it.
 
 ## Next
 
-**Active recall:** add user-written questions linked to notes, with an answer reveal, confidence check, and a way to schedule another review.
+Make it easier to follow connections between works, people, and concepts.
 
 ## Later
 
-Connect notes to literary works, periods, themes, and selected media. Consider optional study-data sync only with clear privacy and export controls.
+Improve publishing and cross-device editing only where they make the library easier to maintain.

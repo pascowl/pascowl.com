@@ -42,6 +42,11 @@
   --study-level-three: light-dark(#a8783e, #30a14e);
   --study-level-four: light-dark(#80530c, #216e39);
   --study-level-full-text: light-dark(#fffaf0, #f3fff5);
+  --github-contribution-empty: light-dark(#ebe0ce, #161b22);
+  --github-contribution-one: light-dark(#9be9a8, #0e4429);
+  --github-contribution-two: light-dark(#40c463, #006d32);
+  --github-contribution-three: light-dark(#30a14e, #26a641);
+  --github-contribution-four: light-dark(#216e39, #39d353);
   --ascii-dot: light-dark(#90806a, #aeb5bd);
   --accent: #ed3024;
   --accent-warm: #c7a35f;

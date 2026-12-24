@@ -8,7 +8,7 @@
   {{- end -}}
   {{- range $index, $page := $pages -}}
     {{- if $index }},{{ end -}}
-    {{- $searchable := printf "%s %s %s %s %s %s %s" $page.Title $page.Plain $page.RawContent ($page.Parent.Title | default "") ($page.Params.course | default "") (delimit ($page.Params.tags | default (slice)) " ") ($page.Params.source | default "") -}}
+    {{- $searchable := printf "%s %s %s %s %s %s %s %s" $page.Title $page.Plain $page.RawContent ($page.Parent.Title | default "") ($page.Params.note_type | default "") ($page.Params.kind | default "") (delimit ($page.Params.tags | default (slice)) " ") ($page.Params.source | default "") -}}
     {{- $sourcePath := "" -}}
     {{- with $page.File -}}
       {{- $sourcePath = printf "Content/%s" (replace .Path "\\" "/") -}}
@@ -16,7 +16,7 @@
     {{- $type := "pages" -}}
     {{- if and (ne $page.Kind "section") (eq $page.Section "dictionary") -}}
       {{- $type = "dictionary" -}}
-    {{- else if and (ne $page.Kind "section") (eq $page.Section "courses") -}}
+    {{- else if and (ne $page.Kind "section") (ne $page.Section "") (ne $page.Section "archive") -}}
       {{- $type = "notes" -}}
     {{- end -}}
     {{- $links := slice -}}

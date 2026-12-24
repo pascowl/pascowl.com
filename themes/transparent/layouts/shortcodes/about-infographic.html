@@ -1,8 +1,8 @@
 <section class="about-infographic" aria-labelledby="about-infographic-title">
   <header class="about-infographic-heading">
     <p class="about-infographic-kicker">THE WORKSPACE</p>
-    <h2 id="about-infographic-title">Study, connected.</h2>
-    <p>Plain-text knowledge with a focused set of tools around it.</p>
+    <h2 id="about-infographic-title">A library of connected ideas.</h2>
+    <p>Markdown for works, people, concepts, and the notes that connect them.</p>
   </header>
   <div class="about-feature-grid">
     <article class="about-feature">
@@ -13,7 +13,7 @@
         </svg>
       </span>
       <h3>Markdown library</h3>
-      <p>Portable course notes, readings, and dictionary entries.</p>
+      <p>Organize books, plays, poetry, people, and concepts in plain text.</p>
     </article>
     <article class="about-feature">
       <span class="about-feature-icon" aria-hidden="true">
@@ -37,40 +37,9 @@
       <h3>Connected ideas</h3>
       <p>Link notes and explore their relationships in a graph.</p>
     </article>
-    <article class="about-feature">
-      <span class="about-feature-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M12 7v5l3 2M8 3.8 6.5 2.5m9.5 1.3 1.5-1.3"/>
-        </svg>
-      </span>
-      <h3>Local study journal</h3>
-      <p>Log sessions, reflections, and next steps; export your records.</p>
-    </article>
   </div>
-  <div class="about-milestones">
-    <p class="about-infographic-kicker">SHIPPED MILESTONES</p>
-    <ol class="about-milestone-list">
-      <li>
-        <time datetime="2026-12-03">03 Dec 2026</time>
-        <span>Search, keyboard tools, faster loading</span>
-      </li>
-      <li>
-        <time datetime="2026-12-12">12 Dec 2026</time>
-        <span>Link graph and inline editor</span>
-      </li>
-      <li>
-        <time datetime="2026-12-13">13 Dec 2026</time>
-        <span>Terminator theme and appearance settings</span>
-      </li>
-      <li class="is-current">
-        <time datetime="2026-12-14">14 Dec 2026</time>
-        <span>Local study journal and navigation</span>
-      </li>
-    </ol>
-  </div>
+  {{ partial "github-contributions.html" . }}
   <footer class="about-infographic-footer">
-    <span>WEB-FIRST</span>
     <span>MARKDOWN-POWERED</span>
     <span>v{{ site.Params.version | default "0.1.0" }}</span>
   </footer>

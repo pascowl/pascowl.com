@@ -131,22 +131,21 @@
   const authLabel = authControl?.querySelector(".auth-label");
   const editorOverlay = document.querySelector("#editor-overlay");
   const editorInput = document.querySelector("#editor-input");
-  const newNoteCourseSelect = document.querySelector("#new-note-course");
+  const newNoteFolderInput = document.querySelector("#new-note-folder");
   const virtualEntry = (() => {
     const url = new URL(window.location.href);
     const dictionaryTitle = url.searchParams.get("newEntry")?.trim();
-    const courseTitle = url.searchParams.get("newNote")?.trim();
+    const noteTitle = url.searchParams.get("newNote")?.trim();
+    const requestedFolder = url.searchParams.get("folder") || "";
     const rootTitle = url.searchParams.get("newFile")?.trim();
-    const dictionaryPath = new URL(root.dataset.dictionaryPath, document.baseURI).pathname.replace(/\/+$/u, "");
     const currentPath = window.location.pathname.replace(/\/+$/u, "");
     const homePath = new URL(root.dataset.homePath, document.baseURI).pathname.replace(/\/+$/u, "");
     if (!editorInput) return null;
     let title = "";
     let slug = "";
     let filePath = "";
-    let courseName = "";
 
-    if (dictionaryTitle && currentPath === dictionaryPath) {
+    if (dictionaryTitle && currentPath === homePath) {
       title = dictionaryTitle;
       slug = slugify(title);
       filePath = `Content/dictionary/${slug}.md`;
@@ -154,17 +153,12 @@
       title = rootTitle;
       slug = slugify(title);
       filePath = `Content/${slug}.md`;
-    } else if (courseTitle && newNoteCourseSelect) {
-      const option = [...newNoteCourseSelect.options].find((item) =>
-        item.dataset.url && new URL(item.dataset.url, document.baseURI).pathname.replace(/\/+$/u, "") === currentPath,
-      );
-      if (!option) return null;
-      title = courseTitle;
+    } else if (noteTitle && currentPath === homePath) {
+      const folder = normalizeContentFolder(requestedFolder);
+      if (folder === null) return null;
+      title = noteTitle;
       slug = slugify(title);
-      courseName = option.textContent.trim();
-      filePath = option.value === "Content"
-        ? `Content/${slug}.md`
-        : `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
+      filePath = `Content/${folder ? `${folder}/` : ""}${slug}.md`;
     } else {
       return null;
     }
@@ -199,14 +193,12 @@
     article.append(header, content);
     main.replaceChildren(article);
 
-    editorInput.value = courseName
-      ? `---\ntitle: ${JSON.stringify(title)}\ncourse: ${JSON.stringify(courseName)}\n---\n`
-      : dictionaryTitle
-        ? `---\ntitle: ${JSON.stringify(title)}\nkind: entry\n---\n`
-        : `---\ntitle: ${JSON.stringify(title)}\n---\n`;
+    editorInput.value = dictionaryTitle
+      ? `---\ntitle: ${JSON.stringify(title)}\nkind: entry\n---\n`
+      : `---\ntitle: ${JSON.stringify(title)}\n---\n`;
     document.body.dataset.sourcePath = filePath;
     document.title = `${title} · pascowl`;
-    return { title, slug, sourcePath: filePath, courseName };
+    return { title, slug, sourcePath: filePath };
   })();
   const notePage = document.querySelector(".note-page");
   const noteContent = notePage?.querySelector(":scope > .note-content");
@@ -738,6 +730,147 @@
       .replace(/^-|-$/g, "");
   }
 
+  function normalizeContentFolder(value) {
+    const normalized = value.trim().replace(/\\/gu, "/").replace(/^\/+|\/+$/gu, "");
+    const folder = normalized.replace(/^content(?:\/|$)/iu, "");
+    if (!folder) return "";
+    const segments = folder.split("/");
+    if (segments.some((segment) =>
+      !segment || segment === "." || segment === ".." ||
+      /[<>:"|?*\u0000-\u001f]/u.test(segment) || /[. ]$/u.test(segment),
+    )) return null;
+    return segments.join("/");
+  }
+
+  async function initializeGitHubContributions() {
+    const section = document.querySelector("[data-github-contributions]");
+    const status = section?.querySelector("[data-contributions-status]");
+    const chart = section?.querySelector("[data-contributions-chart]");
+    const monthLabels = section?.querySelector("[data-contributions-months]");
+    const grid = section?.querySelector("[data-contributions-grid]");
+    if (!section || !status || !chart || !monthLabels || !grid) return;
+
+    try {
+      const response = await fetch("https://github-contributions-api.jogruber.de/v4/pascowl?y=last", {
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      });
+      if (!response.ok) throw new Error(`Contribution request failed (${response.status}).`);
+      const data = await response.json();
+      if (!data || !Array.isArray(data.contributions) ||
+          !Number.isSafeInteger(data.total?.lastYear) || data.total.lastYear < 0) {
+        throw new TypeError("The contribution service returned an invalid response.");
+      }
+
+      const contributions = data.contributions.map((entry) => {
+        if (!entry || typeof entry.date !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}$/u.test(entry.date) ||
+            !Number.isSafeInteger(entry.count) || entry.count < 0 ||
+            !Number.isInteger(entry.level) || entry.level < 0 || entry.level > 4) {
+          throw new TypeError("The contribution service returned an invalid day.");
+        }
+        const date = new Date(`${entry.date}T00:00:00Z`);
+        if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== entry.date) {
+          throw new TypeError("The contribution service returned an invalid date.");
+        }
+        return { date: entry.date, dateValue: date, count: entry.count, level: entry.level };
+      });
+      if (!contributions.length || contributions.length > 400) {
+        throw new TypeError("The contribution service returned an unexpected date range.");
+      }
+      for (let index = 1; index < contributions.length; index += 1) {
+        if (contributions[index - 1].date >= contributions[index].date) {
+          throw new TypeError("Contribution days were not in chronological order.");
+        }
+      }
+
+      const dailyData = new Map(contributions.map((entry) => [entry.date, entry]));
+      const firstDate = new Date(contributions[0].dateValue);
+      firstDate.setUTCDate(firstDate.getUTCDate() - firstDate.getUTCDay());
+      const finalDate = contributions[contributions.length - 1].dateValue;
+      const weekCount = Math.ceil((finalDate.getTime() - firstDate.getTime() + 86_400_000) / (7 * 86_400_000));
+      if (weekCount < 1 || weekCount > 56) {
+        throw new TypeError("The contribution service returned an unexpected number of weeks.");
+      }
+
+      grid.replaceChildren();
+      monthLabels.replaceChildren();
+      grid.style.setProperty("--contribution-weeks", String(weekCount));
+      monthLabels.style.setProperty("--contribution-weeks", String(weekCount));
+      const monthGroups = [];
+      let previousMonth = "";
+
+      for (let week = 0; week < weekCount; week += 1) {
+        let firstDayOfMonth = null;
+        for (let weekday = 0; weekday < 7; weekday += 1) {
+          const date = new Date(firstDate);
+          date.setUTCDate(firstDate.getUTCDate() + (week * 7) + weekday);
+          const dateString = date.toISOString().slice(0, 10);
+          if (dateString < contributions[0].date || dateString > contributions[contributions.length - 1].date) {
+            const blank = document.createElement("span");
+            blank.className = "github-contribution-day is-outside-range";
+            blank.setAttribute("aria-hidden", "true");
+            grid.append(blank);
+            continue;
+          }
+
+          if (!firstDayOfMonth) firstDayOfMonth = date;
+          const contribution = dailyData.get(dateString);
+          if (!contribution) throw new TypeError(`Contribution data is missing ${dateString}.`);
+          const day = document.createElement("span");
+          const countLabel = `${contribution.count} contribution${contribution.count === 1 ? "" : "s"}`;
+          const dateLabel = new Intl.DateTimeFormat(undefined, {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            timeZone: "UTC",
+          }).format(date);
+          day.className = "github-contribution-day";
+          day.dataset.level = String(contribution.level);
+          day.title = `${countLabel} on ${dateLabel}`;
+          day.setAttribute("role", "listitem");
+          day.setAttribute("aria-label", `${countLabel} on ${dateLabel}`);
+          grid.append(day);
+        }
+        if (firstDayOfMonth) {
+          const monthKey = `${firstDayOfMonth.getUTCFullYear()}-${firstDayOfMonth.getUTCMonth()}`;
+          if (monthKey !== previousMonth) {
+            monthGroups.push({
+              start: week,
+              label: new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" }).format(firstDayOfMonth),
+            });
+            previousMonth = monthKey;
+          }
+        }
+      }
+
+      monthGroups.forEach((group, index) => {
+        const label = document.createElement("span");
+        const nextStart = monthGroups[index + 1]?.start ?? weekCount;
+        label.textContent = group.label;
+        label.style.gridColumn = `${group.start + 2} / span ${nextStart - group.start}`;
+        monthLabels.append(label);
+      });
+
+      status.textContent = `${data.total.lastYear} contributions in the last year.`;
+      status.dataset.state = "loaded";
+      chart.hidden = false;
+    } catch (error) {
+      console.error("Could not load GitHub contributions:", error);
+      const fallback = document.createElement("a");
+      fallback.href = "https://github.com/pascowl";
+      fallback.target = "_blank";
+      fallback.rel = "noopener noreferrer";
+      fallback.textContent = "View the live chart on GitHub.";
+      status.replaceChildren(
+        document.createTextNode("GitHub contributions could not be loaded. "),
+        fallback,
+      );
+      status.dataset.state = "error";
+    }
+  }
+
   function renderLocalDictionaryLinks() {
     if (!dictionaryShelf || !dictionaryTableBody || !dictionaryEmptyState) return;
     dictionaryTableBody.querySelectorAll("[data-local-dictionary-entry]").forEach((row) => row.remove());
@@ -810,7 +943,7 @@
     const target = new URL(link.href);
     if (!dictionaryPages.has(target.pathname)) {
       const title = link.dataset.wikiTerm || link.textContent.trim();
-      const fallback = new URL(root.dataset.dictionaryPath, document.baseURI);
+      const fallback = new URL(root.dataset.homePath, document.baseURI);
       fallback.searchParams.set("newEntry", title);
       location.assign(fallback.href);
       return;
@@ -1084,7 +1217,7 @@
       const item = document.createElement("li");
       item.className = "content-tree-folder";
       const disclosure = document.createElement("details");
-      disclosure.open = currentPath.startsWith(`${folder.path}/`) || folder.path === "Content/Courses";
+      disclosure.open = currentPath.startsWith(`${folder.path}/`);
       const summary = document.createElement("summary");
       summary.textContent = folder.name;
       const children = document.createElement("ul");
@@ -1265,7 +1398,7 @@
   function getSearchResultType(item) {
     if (Object.hasOwn(searchTypeLabels, item.type)) return item.type;
     if (item.section === "dictionary") return "dictionary";
-    if (item.section === "courses") return "notes";
+    if (item.section && item.section !== "archive") return "notes";
     return "pages";
   }
 
@@ -1740,7 +1873,6 @@
     editorOverlay.hidden = false;
     const openGeneration = ++editorOpenGeneration;
     document.body.dataset.editMode = "true";
-    startEditingStudySession();
     if (noteContent) noteContent.hidden = true;
     if (noteEditButton) noteEditButton.hidden = true;
     const openingRevision = editorChangeRevision;
@@ -1801,7 +1933,6 @@
             setDraftStatus("local", "Local draft");
             setEditorStatus(`Your edits were kept; the latest source could not be loaded. ${error.message}`, "local");
           } else if (!local) {
-            stopEditingStudySession();
             editorOverlay.hidden = true;
             if (noteContent) noteContent.hidden = false;
             if (noteEditButton) noteEditButton.hidden = false;
@@ -1964,7 +2095,6 @@
     editorFullscreen?.setAttribute("aria-pressed", "false");
     editorFullscreen?.setAttribute("aria-label", "Enter fullscreen editing");
     if (editorFullscreen) editorFullscreen.title = "Enter fullscreen editing";
-    stopEditingStudySession();
     editorOverlay.hidden = true;
     delete document.body.dataset.editMode;
     noteEditButton?.focus({ preventScroll: true });
@@ -2015,7 +2145,6 @@
   const studyStorageKey = "pascowl:study-sessions";
   const studyTrashRetentionMs = 14 * 24 * 60 * 60 * 1000;
   const selectedStudySessionIds = new Set();
-  let editingStudySessionId = "";
 
   function isStudyTimestamp(value) {
     return typeof value === "string" && Number.isFinite(Date.parse(value));
@@ -2112,11 +2241,7 @@
   function currentStudyContext() {
     const isDashboard = Boolean(studyDashboard);
     const hasSource = !isDashboard && sourcePath.startsWith("Content/") && sourcePath.endsWith(".md");
-    const course = hasSource && sourcePath.startsWith("Content/Courses/")
-      ? sourcePath.split("/")[2]
-      : "";
     return {
-      course,
       notePath: hasSource ? sourcePath : "",
       noteUrl: hasSource ? window.location.pathname : "",
       noteTitle: hasSource ? document.querySelector(".note-header h1")?.textContent.trim() || "" : "",
@@ -2464,35 +2589,6 @@
     return session;
   }
 
-  function startEditingStudySession(topic = "") {
-    if (editingStudySessionId) return;
-    try {
-      const context = currentStudyContext();
-      const noteName = context.noteTitle || context.notePath.split("/").pop()?.replace(/\.md$/iu, "");
-      const session = startStudySession((topic || `Editing ${noteName || "note"}`).slice(0, 120));
-      editingStudySessionId = session.id;
-    } catch (error) {
-      console.error("Could not start the automatic study session:", error);
-      const message = `Editing is available, but this study session could not be logged. ${error.message}`;
-      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message, "error");
-      else showCommandMessage(message);
-    }
-  }
-
-  function stopEditingStudySession() {
-    if (!editingStudySessionId) return;
-    const id = editingStudySessionId;
-    editingStudySessionId = "";
-    try {
-      stopStudySession(id);
-    } catch (error) {
-      console.error("Could not finish the automatic study session:", error);
-      const message = `The editor closed, but its study session could not be completed. ${error.message}`;
-      if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message, "error");
-      else showCommandMessage(message);
-    }
-  }
-
   function moveStudySessionsToTrash(sessionIds) {
     const store = readStudyStore();
     const selectedIds = new Set(sessionIds);
@@ -2521,53 +2617,6 @@
     writeStudyStore(store);
     renderStudyDashboard();
     return entry.session;
-  }
-
-  function runStudyCommand(argument = "") {
-    const command = argument.trim();
-    const studyUrl = new URL(root.dataset.studyPath, document.baseURI);
-    if (!command || command.toLocaleLowerCase() === "dashboard") {
-      window.location.assign(studyUrl);
-      return;
-    }
-    const startMatch = command.match(/^start(?:\s+([\s\S]+))?$/iu);
-    const topic = startMatch ? (startMatch[1] || "").trim() : command;
-    if (!topic && startMatch) {
-      studyUrl.searchParams.set("start", "1");
-      window.location.assign(studyUrl);
-      return;
-    }
-    const stopMatch = command.match(/^stop(?:\s+(\S+))?$/iu);
-    if (stopMatch) {
-      try {
-        const session = stopStudySession(stopMatch[1] || "");
-        setStudyStatus(`Session ended: ${session.topic} · ${formatStudyDuration(Date.parse(session.endedAt) - Date.parse(session.startedAt))}. Add a reflection on the Study page.`);
-      } catch (error) {
-        setStudyStatus(error.message, true);
-      }
-      return;
-    }
-    if (command.toLocaleLowerCase() === "status") {
-      try {
-        const activeSessions = readStudyStore().activeSessions;
-        setStudyStatus(activeSessions.length
-          ? `${activeSessions.length} active session${activeSessions.length === 1 ? "" : "s"}: ${activeSessions.map((session) => `${session.topic} (${formatStudyDuration(Date.now() - Date.parse(session.startedAt))})`).join("; ")}.`
-          : "No study sessions are running.");
-      } catch (error) {
-        setStudyStatus(error.message, true);
-      }
-      return;
-    }
-    if (/^help$/iu.test(command)) {
-      setStudyStatus("Use :study to open the dashboard, :study start topic to begin, :study status to check, or :study stop [ID] to finish.");
-      return;
-    }
-    try {
-      const session = startStudySession(topic);
-      setStudyStatus(`Study session started: ${session.topic}${session.course ? ` · ${session.course}` : ""}. Use :study stop [ID] to finish it.`);
-    } catch (error) {
-      setStudyStatus(error.message, true);
-    }
   }
 
   function initializeHomeStudyGraph() {
@@ -2788,7 +2837,7 @@
       const more = document.createElement("li");
       more.className = "home-recent-more";
       const moreLink = document.createElement("a");
-      moreLink.href = new URL(root.dataset.studyPath, document.baseURI).href;
+      moreLink.href = new URL("/about/#github-contributions", document.baseURI).href;
       moreLink.textContent = "and more...";
       moreLink.setAttribute("aria-label", "View all study sessions");
       more.append(moreLink);
@@ -3065,9 +3114,6 @@
 
   paletteCommands = [
     { id: "open-settings", title: "Open appearance settings", detail: "Appearance follows your system setting." },
-    { id: "open-study-dashboard", title: "Open Study dashboard", detail: "Review local sessions and reflections." },
-    { id: "start-study-session", title: "Start study session", detail: "Choose a topic and begin a local timer." },
-    { id: "stop-study-session", title: "End study session", detail: "Finish the active local study timer." },
     { id: "print-page", title: "Print this page (:print, :p)", detail: "Open the clean, print-friendly version of this page." },
     { id: "print-settings", title: "Printer settings", detail: "Choose a print typeface and compact or standard margins." },
     { id: "toggle-editing", title: "Toggle note editing", detail: "Switch between the note and its Markdown source." },
@@ -3909,10 +3955,7 @@
       localStorage.removeItem(`pascowl:markdown-draft:${draftToken}`);
       setDraftToken("");
       setEditorStatus(`Moved to Trash. GitHub commit: ${result.commitUrl || "complete"}. The file will be purged after 14 days.`, "pushed");
-      const sectionPath = sourcePath.startsWith("Content/Courses/")
-        ? root.dataset.coursesPath
-        : root.dataset.dictionaryPath;
-      window.setTimeout(() => location.assign(sectionPath), 1500);
+      window.setTimeout(() => location.assign(root.dataset.libraryPath), 1500);
     } catch (error) {
       console.error("Could not move the current Markdown file to Trash:", error);
       setEditorStatus(`Could not move this note to Trash. ${error.message}`, "error");
@@ -3922,14 +3965,8 @@
   function runPaletteCommand(id) {
     closeCommandPalette();
     if (id === "open-settings") window.location.assign(`${root.dataset.homePath}settings/`);
-    else if (id === "open-study-dashboard") window.location.assign(root.dataset.studyPath);
     else if (id === "print-page") window.print();
     else if (id === "print-settings") openPrintSettingsDialog();
-    else if (id === "start-study-session") {
-      const studyUrl = new URL(root.dataset.studyPath, document.baseURI);
-      studyUrl.searchParams.set("start", "1");
-      window.location.assign(studyUrl);
-    } else if (id === "stop-study-session") runStudyCommand("stop");
     else if (id === "toggle-editing") toggleNoteEditing();
     else if (id === "line-length") {
       const readable = toggleReadableLineLength();
@@ -4133,7 +4170,6 @@
         quit: closeEditor,
         usage: showUsage,
         clearUsage,
-        study: runStudyCommand,
         download: downloadMarkdown,
         newNote: () => openNewNoteDialog(),
         colorscheme: applyThemeCommand,
@@ -4355,16 +4391,14 @@
   }
 
   function openNewNoteDialog(initialTitle = "") {
-    if (!newNoteDialog || !newNoteCourseSelect || !newNoteName) {
-      showCommandMessage("New Markdown files can be created from the homepage or a course page.");
+    if (!newNoteDialog || !newNoteFolderInput || !newNoteName) {
+      showCommandMessage("New Markdown files can be created from the homepage or a library folder.");
       return;
     }
-    const courseMatch = sourcePath.match(/^Content\/Courses\/([^/]+)\//u);
-    const preferredCourse = courseMatch ? `Courses/${courseMatch[1]}/` : "";
-    newNoteCourseSelect.value = [...newNoteCourseSelect.options]
-      .find((option) => preferredCourse
-        ? option.value.replace(/\/+$/u, "").toLocaleLowerCase() === preferredCourse.replace(/\/+$/u, "").toLocaleLowerCase()
-        : option.value === "Content")?.value || "";
+    const currentFolder = sourcePath.startsWith("Content/")
+      ? sourcePath.slice("Content/".length).split("/").slice(0, -1).join("/")
+      : "";
+    newNoteFolderInput.value = currentFolder;
     newNoteName.value = initialTitle;
     newNoteStatus.hidden = true;
     newNoteStatus.textContent = "";
@@ -4372,7 +4406,7 @@
       ? document.activeElement
       : null;
     newNoteDialog.hidden = false;
-    (newNoteCourseSelect.value ? newNoteName : newNoteCourseSelect).focus();
+    (currentFolder ? newNoteName : newNoteFolderInput).focus();
   }
 
   function closeNewNoteDialog() {
@@ -4387,10 +4421,12 @@
 
   async function createMarkdownFile(event) {
     event.preventDefault();
-    const option = newNoteCourseSelect?.selectedOptions[0];
+    const folder = normalizeContentFolder(newNoteFolderInput?.value || "");
     const title = newNoteName?.value.trim() || "";
-    if (!option?.value || !option.dataset.url || !title) {
-      newNoteStatus.textContent = "Choose a folder and enter a file title.";
+    if (folder === null || !title) {
+      newNoteStatus.textContent = folder === null
+        ? "Enter a valid folder path under Content/."
+        : "Enter a file title.";
       newNoteStatus.hidden = false;
       return;
     }
@@ -4401,22 +4437,27 @@
       return;
     }
 
-    const isRootFile = option.value === "Content";
-    const filePath = isRootFile
-      ? `Content/${slug}.md`
-      : `Content/${option.value.replace(/\/+$/u, "")}/${slug}.md`;
+    const filePath = `Content/${folder ? `${folder}/` : ""}${slug}.md`;
     const submitButton = newNoteForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
     newNoteStatus.textContent = "Checking the folder…";
     newNoteStatus.hidden = false;
     try {
       const index = await getSearchIndex();
-      if (index.some((item) => item.sourcePath === filePath)) {
+      if (index.some((item) => item.sourcePath?.toLocaleLowerCase() === filePath.toLocaleLowerCase())) {
         newNoteStatus.textContent = `A note already exists at ${filePath}.`;
         return;
       }
-      const target = new URL(option.dataset.url, document.baseURI);
-      target.searchParams.set(isRootFile ? "newFile" : "newNote", title);
+      if (folder && !index.some((item) =>
+        typeof item.sourcePath === "string" &&
+        item.sourcePath.toLocaleLowerCase().startsWith(`Content/${folder}/`.toLocaleLowerCase()),
+      )) {
+        newNoteStatus.textContent = `No indexed Markdown files found in Content/${folder}/. Add an _index.md or another note there first.`;
+        return;
+      }
+      const target = new URL(root.dataset.homePath, document.baseURI);
+      target.searchParams.set("newNote", title);
+      if (folder) target.searchParams.set("folder", folder);
       window.location.assign(target.href);
     } catch (error) {
       console.error("Could not check the folder before creating a Markdown file:", error);
@@ -4975,7 +5016,7 @@
 
   function makeHomeEntry(buffer) {
     const text = buffer.replace(/\r\n?/gu, "\n").trim();
-    if (!text) throw new Error("Write a short entry before using :w.");
+    if (!text) throw new Error("Write a short entry before using :w or :wq.");
     if (new TextEncoder().encode(text).length > 20_000) {
       throw new Error("Quick entries are limited to 20 KB. Use the full Markdown editor for longer notes.");
     }
@@ -5011,7 +5052,6 @@
     homeEntryBuffer = "";
     commandInput.value = "";
     root.dataset.homeMode = homeVimMode ? "vim" : "search";
-    stopEditingStudySession();
     homeEntryMode = false;
     commandInput.parentElement?.classList.remove("is-entry");
     commandForm?.classList.remove("is-command");
@@ -5070,7 +5110,9 @@
 
   function enterHomeCommandMode() {
     if (!commandInput) return;
-    homeCommandBuffer = commandInput.value;
+    homeCommandBuffer = homeEntryMode && !commandInput.value.trim()
+      ? homeEntryBuffer
+      : commandInput.value;
     homeCommandWasEntry = homeEntryMode;
     commandSuggestionRequest += 1;
     hideCommandSuggestions();
@@ -5119,7 +5161,6 @@
       }
     }
     closeHomeFileExplorer();
-    if (homeEntryMode) stopEditingStudySession();
     homeVimMode = false;
     homeEntryMode = false;
     root.dataset.homeMode = "search";
@@ -5138,8 +5179,10 @@
 
   function submitHomeCommand() {
     const command = commandInput.value.trim();
-    const buffer = homeCommandBuffer;
     const wasEntry = homeCommandWasEntry;
+    const buffer = wasEntry && !homeCommandBuffer.trim()
+      ? homeEntryBuffer
+      : homeCommandBuffer;
     homeCommandMode = false;
     homeCommandBuffer = "";
     homeCommandWasEntry = false;
@@ -5154,8 +5197,7 @@
       try {
         const pending = JSON.parse(sessionStorage.getItem(pendingHomeEntryKey) || "null");
         if (!buffer && typeof pending?.text === "string" &&
-            (pending.path?.startsWith("Content/Entries/") ||
-              pending.path?.startsWith("Content/Courses/"))) {
+            pending.path?.startsWith("Content/Entries/")) {
           restoredEntry = pending.text;
         }
       } catch (error) {
@@ -5163,7 +5205,6 @@
         showCommandMessage(`Could not restore the saved entry draft. ${error.message}`);
       }
       homeEntryMode = Boolean(restoredEntry);
-      if (homeEntryMode) startEditingStudySession("Quick entry");
       homeEntryBuffer = buffer || restoredEntry;
       root.dataset.homeMode = "vim";
       commandInput.parentElement?.classList.toggle("is-entry", homeEntryMode);
@@ -5176,7 +5217,6 @@
       updateTerminalLineNumbers();
       scheduleTerminalCursorPosition();
     } else if (command === ":search") {
-      if (homeEntryMode) stopEditingStudySession();
       homeVimMode = false;
       homeEntryMode = false;
       root.dataset.homeMode = "search";
@@ -5224,13 +5264,8 @@
       window.print();
       return;
     }
-    const studyCommand = query.match(/^:study(?:\s+([\s\S]*))?$/iu);
-    if (studyCommand) {
-      runStudyCommand(studyCommand[1] || "");
-      return;
-    }
     if (command === ":help" || command === "help") {
-      showCommandMessage("Home terminal: i to insert, Esc for normal, h/j/k/l, w/b/e, x, dd/dw/cw/D/C, v for Visual, Ctrl+V for Visual Block; gg/G jump to the first/last line, and counts work with motions/operators and paste (5p pastes five times). :w saves quick entries to Content/Entries/YYYY-MM-DD.md; :Ex and :Exp both open the Content file explorer. In the explorer use j/k, h/l, Enter, m to move, r to rename, d to move to Trash, Alt+M to move, and q to close. Shift+Z then Shift+Q exits Vim mode; Shift+Enter adds a line. Commands: :v or :vi enables Vim, :q or :exit returns to Search. Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. Ctrl+O opens Search. Print: :print or :p; printer options: :print settings. Study: :study opens the dashboard; :study start Macbeth begins a timer. Other commands: :courses, :dictionary, :new/:n, :mode (system appearance info), :colorscheme; Alt+M opens the explorer or moves its selected file.");
+      showCommandMessage("Home terminal: i to insert, Esc for normal, h/j/k/l, w/b/e, x, dd/dw/cw/D/C, v for Visual, Ctrl+V for Visual Block; gg/G jump to the first/last line, and counts work with motions/operators and paste (5p pastes five times). :w saves quick entries to Content/Entries/YYYY-MM-DD.md; :Ex and :Exp both open the Content file explorer. In the explorer use j/k, h/l, Enter, m to move, r to rename, d to move to Trash, Alt+M to move, and q to close. Shift+Z then Shift+Q exits Vim mode; Shift+Enter adds a line. Commands: :v or :vi enables Vim, :q or :exit returns to Search. Vimium: j/k scroll, gg/G jump, f/F show link hints, H/L go back/forward. Ctrl+O opens Search. Print: :print or :p; printer options: :print settings. Other commands: :library, :new/:n, :mode (system appearance info), :colorscheme; Alt+M opens the explorer or moves its selected file.");
       return;
     }
     const newCommand = query.match(/^:(?:new|n)(?:\s+(.+))?$/iu);
@@ -5258,7 +5293,7 @@
     }
     if (command === ":commands" || command === ":palette") {
       if (commandPalette && commandPaletteInput) openCommandPalette();
-      else showCommandMessage("Use :courses, :dictionary, :new/:n, :vi, :mode, or :colorscheme.");
+      else showCommandMessage("Use :library, :new/:n, :vi, :mode, or :colorscheme.");
       return;
     }
     if (command === ":readable") {
@@ -5266,18 +5301,13 @@
       showCommandMessage(`Readable line length ${readable ? "enabled" : "disabled"}.`);
       return;
     }
-    if (command === ":courses") {
-      window.location.assign(new URL(root.dataset.coursesPath, document.baseURI));
-      return;
-    }
-    if (command === ":dictionary") {
-      window.location.assign(new URL(root.dataset.dictionaryPath, document.baseURI));
+    if (command === ":library") {
+      window.location.assign(new URL(root.dataset.libraryPath, document.baseURI));
       return;
     }
     const viCommand = query.match(/^:vi(?:\s+(.+))?$/iu);
     if (viCommand) {
-      const isCourseIndex = /^Content\/Courses\/(?:[^/]+\/)?_index\.md$/u.test(sourcePath);
-      if (document.body.classList.contains("home-page") || !sourcePath || isCourseIndex) {
+      if (document.body.classList.contains("home-page") || !sourcePath) {
         openNewNoteDialog(viCommand[1] || "");
       } else {
         openEditor();
@@ -5385,7 +5415,6 @@
     event.preventDefault();
     const value = commandInput.value;
     commandInput.value = "";
-    if (homeEntryMode) stopEditingStudySession();
     homeEntryMode = false;
     commandInput.parentElement?.classList.remove("is-entry");
     commandForm.classList.remove("is-command");
@@ -5518,9 +5547,9 @@
   window.addEventListener("storage", (event) => {
     if (event.key === studyStorageKey) renderStudyDashboard();
   });
-  window.addEventListener("pagehide", stopEditingStudySession);
   renderStudyDashboard();
   showHomeReflectionSavedStatus();
+  void initializeGitHubContributions();
   if (homeIndexStatus) {
     void getSearchIndex().catch((error) =>
       console.error("Could not initialize the homepage search index status:", error));
@@ -6187,11 +6216,8 @@
   }
 
   function setHomeEntryMode(enabled) {
-    const wasEnabled = homeEntryMode;
     homeEntryMode = enabled;
     if (enabled && commandInput) homeEntryBuffer = commandInput.value;
-    if (enabled) startEditingStudySession("Quick entry");
-    else if (wasEnabled) stopEditingStudySession();
     commandInput?.parentElement?.classList.toggle("is-entry", enabled);
     if (terminalMode && vimInputMode === "insert") {
       terminalMode.textContent = enabled ? "ENTRY · INSERT" : "INSERT";

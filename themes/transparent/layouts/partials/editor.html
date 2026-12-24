@@ -62,7 +62,7 @@
     <label class="sr-only" for="command-palette-input">Filter commands</label>
     <input id="command-palette-input" type="search" placeholder="Type a command…" autocomplete="off">
     <div class="command-palette-list" id="command-palette-list" role="listbox" aria-label="Available commands"></div>
-    <p class="command-palette-hint">↑ ↓ to choose · Enter to run · Esc to close · Study: <code>:study start Macbeth</code> / <code>:study stop</code></p>
+    <p class="command-palette-hint">↑ ↓ to choose · Enter to run · Esc to close</p>
   </div>
 </section>
 <section class="command-palette" id="print-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="print-settings-title" aria-describedby="print-settings-description" hidden>
@@ -89,29 +89,13 @@
     </div>
   </div>
 </section>
-<section class="command-palette" id="study-import-dialog" role="dialog" aria-modal="true" aria-labelledby="study-import-title" hidden>
-  <div class="command-palette-panel">
-    <h2 id="study-import-title">Import study sessions</h2>
-    <p class="command-palette-hint">Imported entries are merged with this device's records. Existing entries are not replaced.</p>
-    <label class="sr-only" for="study-import-file">Choose a JPR study-session export</label>
-    <input id="study-import-file" type="file" accept="application/json,.json">
-    <p class="move-file-status" id="study-import-status" role="status" aria-live="polite" hidden></p>
-    <div class="move-file-actions">
-      <button class="study-icon-button" id="study-import-cancel" type="button" aria-label="Close import dialog" title="Close import dialog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-</section>
 <section class="command-palette" id="move-file-dialog" role="dialog" aria-modal="true" aria-labelledby="move-file-title" hidden>
   <div class="command-palette-panel">
     <h2 id="move-file-title">Move current file</h2>
     <p class="command-palette-hint" id="move-file-current"></p>
     <form id="move-file-form" class="move-file-form">
       <label for="move-file-destination">Destination folder under Content/</label>
-      <input id="move-file-destination" name="destination" type="text" placeholder="courses/another-course" autocomplete="off" required>
+      <input id="move-file-destination" name="destination" type="text" placeholder="Play/another-work" autocomplete="off" required>
       <fieldset class="move-file-kind" id="move-file-kind" hidden>
         <legend>Move</legend>
         <label><input type="radio" name="move-kind" value="file" checked> This file</label>

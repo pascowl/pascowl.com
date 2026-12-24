@@ -1,50 +1,11 @@
 {{ define "main" }}
   <section class="page-intro">
-    {{ if ne .Section "courses" }}<p class="eyebrow">Word shelf</p>{{ end }}
+    <p class="eyebrow">{{ if eq .Section "dictionary" }}Word shelf{{ else }}Library shelf{{ end }}</p>
     <h1>{{ .Title }}</h1>
-    {{ if ne .Section "courses" }}{{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}{{ end }}
+    {{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}
   </section>
 
-  {{ if eq .Section "courses" }}
-    {{ $courseCode := .Params.course_code | default "" }}
-    {{ $semester := .Params.semester | default "" }}
-    {{ $period := .Params.period | default "" }}
-    {{ if or $courseCode $semester $period }}
-      <dl class="note-meta course-details">
-        {{ with $courseCode }}<div><dt>Course code</dt><dd>{{ . }}</dd></div>{{ end }}
-        {{ with $semester }}<div><dt>Semester</dt><dd>{{ . }}</dd></div>{{ end }}
-        {{ with $period }}<div><dt>Period</dt><dd>{{ . }}</dd></div>{{ end }}
-      </dl>
-    {{ end }}
-    {{ if .Sections }}
-      <div class="course-shelf">
-        <table class="terminal-table">
-          <thead>
-            <tr><th scope="col">Course</th><th scope="col">Period</th><th scope="col">Notes</th></tr>
-          </thead>
-          <tbody>
-            {{ range .Sections }}
-              {{ partial "course-card.html" . }}
-            {{ end }}
-          </tbody>
-        </table>
-      </div>
-    {{ else if .RegularPages }}
-      <div class="note-list">
-        {{ range .RegularPages.ByDate.Reverse }}
-          {{ partial "note-row.html" . }}
-        {{ end }}
-      </div>
-    {{ else }}
-      <div class="empty-state">
-        <span class="prompt-mark" aria-hidden="true">›</span>
-        <div>
-          <h2>No notes here yet.</h2>
-          <p>Create a course folder in <code>Content/Courses</code>, then add Markdown notes inside.</p>
-        </div>
-      </div>
-    {{ end }}
-  {{ else if eq .Section "dictionary" }}
+  {{ if eq .Section "dictionary" }}
     {{ $dictionaryEntries := where site.RegularPages "Section" "dictionary" }}
     <div class="course-shelf dictionary-shelf" id="dictionary-shelf" {{ if not $dictionaryEntries }}hidden{{ end }}>
       <table class="terminal-table dictionary-table">
@@ -69,5 +30,30 @@
         <p>Use <code>[[a word or phrase]]</code> in any note to create its dictionary entry.</p>
       </div>
     </div>
+  {{ else }}
+    {{ with .Sections }}
+      <ul class="content-category-list" aria-label="Folders">
+        {{ range . }}
+          <li><a class="course-shelf-link" href="{{ .RelPermalink }}">{{ .Title }}<span>{{ .RegularPagesRecursive.Len }} notes</span></a></li>
+        {{ end }}
+      </ul>
+    {{ end }}
+    {{ with .RegularPages }}
+      <div class="note-list">
+        {{ range .ByDate.Reverse }}
+          {{ partial "note-row.html" . }}
+        {{ end }}
+      </div>
+    {{ else }}
+      {{ if not $.Sections }}
+        <div class="empty-state">
+          <span class="prompt-mark" aria-hidden="true">›</span>
+          <div>
+            <h2>This folder is empty.</h2>
+            <p>Add Markdown notes here or create a folder for a work, person, or concept.</p>
+          </div>
+        </div>
+      {{ end }}
+    {{ end }}
   {{ end }}
 {{ end }}
