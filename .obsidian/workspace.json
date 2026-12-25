@@ -4,20 +4,45 @@
     "type": "split",
     "children": [
       {
-        "id": "2e6bc98e68301b9c",
+        "id": "ab7f5aeaf8e77831",
         "type": "tabs",
         "children": [
           {
-            "id": "816624f7e6bbd122",
+            "id": "78a4fe3ea745ec5c",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "Content/Play/_index.md",
+                "mode": "source",
+                "source": true,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
               "icon": "lucide-file",
-              "title": "New tab"
+              "title": "_index"
+            }
+          },
+          {
+            "id": "609a725a6cf7d184",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Content/Play/The Spanish Tragedy.md",
+                "mode": "source",
+                "source": true,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
+              "icon": "lucide-file",
+              "title": "The Spanish Tragedy"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -181,6 +206,9 @@
       "bases:Create new base": false
     }
   },
-  "active": "816624f7e6bbd122",
-  "lastOpenFiles": []
+  "active": "609a725a6cf7d184",
+  "lastOpenFiles": [
+    "Content/Play/_index.md",
+    "Content/Play/The Spanish Tragedy.md"
+  ]
 }

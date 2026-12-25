@@ -1,3 +1,19 @@
 {
+  "accentColor": "",
+  "showViewHeader": true,
+  "baseFontSize": 18,
+  "nativeMenus": true,
+  "cssTheme": "AnuPpuccin",
+  "translucency": false,
+  "interfaceFontFamily": "Book Antiqua",
+  "textFontFamily": "Book Antiqua",
+  "theme": "moonstone",
+  "enabledCssSnippets": [
+    "test",
+    "visible bold",
+    "justify-text"
+  ],
+  "baseFontSizeAction": true,
+  "monospaceFontFamily": "",
   "showRibbon": false
 }

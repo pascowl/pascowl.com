@@ -1,0 +1,1 @@
+The Spanish Tragedy is a play—specifically an Elizabethan revenge tragedy by Thomas Kyd.

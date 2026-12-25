@@ -1,1 +1,22 @@
-{}
+{
+  "livePreview": false,
+  "propertiesInDocument": "hidden",
+  "readableLineLength": false,
+  "vimMode": true,
+  "showLineNumber": true,
+  "alwaysUpdateLinks": true,
+  "showInlineTitle": false,
+  "showUnsupportedFiles": true,
+  "pdfExportSettings": {
+    "includeName": true,
+    "pageSize": "A4",
+    "landscape": false,
+    "margin": "0",
+    "downscalePercent": 100
+  },
+  "useMarkdownLinks": false,
+  "newLinkFormat": "shortest",
+  "newFileLocation": "folder",
+  "defaultViewMode": "preview",
+  "newFileFolderPath": "ELL/Words"
+}
