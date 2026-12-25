@@ -4,6 +4,7 @@
       {{ partial "github-mark.html" . }}
       <span>Project README</span>
     </a>
+    <a class="home-library-target" href="{{ "library/" | relURL }}" aria-label="Browse the Library" title="Browse books, plays, poetry, people, concepts, and dictionary.">Browse Library</a>
     <form class="terminal-form" id="command-form" role="search">
       <label class="sr-only" for="command-input">Search pages and notes, or enable Vim mode with :vi</label>
       <span class="terminal-input-wrap">
@@ -26,7 +27,7 @@
         ></textarea>
         <span class="block-cursor" aria-hidden="true"></span>
       </span>
-      <span class="terminal-mode sr-only" id="terminal-mode" role="status" aria-live="polite">NORMAL</span>
+      <span class="terminal-mode" id="terminal-mode" role="status" aria-live="polite">SEARCH</span>
       <span class="terminal-shortcuts" id="terminal-help">Search notes · :vi for Vim · i to add an entry · :w to save</span>
     </form>
     <div class="terminal-output" id="command-output" aria-live="polite" hidden></div>

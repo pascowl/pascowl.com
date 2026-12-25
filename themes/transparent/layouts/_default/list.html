@@ -1,11 +1,91 @@
 {{ define "main" }}
-  <section class="page-intro">
-    <p class="eyebrow">{{ if eq .Section "dictionary" }}Word shelf{{ else }}Library shelf{{ end }}</p>
+  <section class="page-intro{{ if eq (lower .Section) "dictionary" }} dictionary-page-intro{{ end }}">
+    <p class="eyebrow">{{ if eq (lower .Section) "dictionary" }}Word shelf{{ else }}Library shelf{{ end }}</p>
     <h1>{{ .Title }}</h1>
     {{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}
   </section>
 
-  {{ if eq .Section "dictionary" }}
+  {{ $librarySections := slice "books" "plays" "poetry" "people" "concepts" }}
+  {{ if in $librarySections (lower .Section) }}
+    {{ $items := .RegularPagesRecursive }}
+    {{ if $items }}
+      {{ $metadataKeys := slice }}
+      {{ $systemMetadataKeys := slice "draft" "iscjklanguage" }}
+      {{ range $items }}
+        {{ range $key, $value := .Params }}
+          {{ $metadataKey := lower $key }}
+          {{ if and (ne $metadataKey "title") (not (in $systemMetadataKeys $metadataKey)) (not (in $metadataKeys $metadataKey)) }}
+            {{ $metadataKeys = $metadataKeys | append $metadataKey }}
+          {{ end }}
+        {{ end }}
+      {{ end }}
+      {{ $metadataKeys = sort $metadataKeys }}
+      <div class="library-builder">
+        <section class="library-filter-panel" aria-labelledby="library-filter-heading">
+          <h2 id="library-filter-heading">Filter by metadata</h2>
+          <div class="library-filters" data-library-filters></div>
+          <button class="library-clear-filters" data-library-clear-filters type="button" hidden>Clear filters</button>
+        </section>
+        <details class="library-column-picker">
+          <summary>Choose visible columns</summary>
+          <p>Title stays visible. Select metadata fields to add them to the table.</p>
+          <fieldset class="library-column-options" data-library-columns>
+            <legend>Metadata fields</legend>
+          </fieldset>
+        </details>
+      </div>
+      <p class="library-filter-prompt" data-library-filter-prompt role="status">Select or type a metadata value to view matching items.</p>
+      <p class="library-filter-status" data-library-filter-status role="status" aria-live="polite" hidden>No items match these filters.</p>
+      <div class="course-shelf library-table-scroll" data-library-results hidden>
+        <table class="terminal-table library-table">
+          <thead>
+            <tr>
+              <th scope="col" data-library-column="title">Title</th>
+              {{ range $metadataKeys }}<th scope="col" data-library-column="{{ . }}" hidden>{{ humanize . }}</th>{{ end }}
+            </tr>
+          </thead>
+          <tbody>
+            {{ range $items.ByTitle }}
+              {{ $item := . }}
+              {{ $itemTitle := .Title | default .File.ContentBaseName }}
+              <tr data-library-row data-library-title="{{ $itemTitle }}" data-library-metadata="{{ .Params | jsonify }}" hidden>
+                <th scope="row" data-library-column="title"><a class="course-shelf-link" href="{{ .RelPermalink }}">{{ $itemTitle }}</a></th>
+                {{ range $metadataKeys }}
+                  {{ $metadataKey := . }}
+                  {{ $metadataValue := index $item.Params $metadataKey }}
+                  <td data-library-column="{{ $metadataKey }}" hidden>
+                    {{ if isset $item.Params $metadataKey }}
+                      {{ if or (eq $metadataKey "author") (reflect.IsSlice $metadataValue) }}
+                        <div class="library-metadata-tags">
+                          {{ if eq $metadataKey "author" }}
+                            {{ range (split (printf "%v" $metadataValue) ", ") }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
+                          {{ else if reflect.IsSlice $metadataValue }}
+                            {{ range $metadataValue }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
+                          {{ end }}
+                        </div>
+                      {{ else }}
+                        {{ $metadataValue }}
+                      {{ end }}
+                    {{ else }}
+                      <span class="library-metadata-empty">—</span>
+                    {{ end }}
+                  </td>
+                {{ end }}
+              </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      </div>
+    {{ else }}
+      <div class="empty-state">
+        <span class="prompt-mark" aria-hidden="true">›</span>
+        <div>
+          <h2>This shelf is empty.</h2>
+          <p>Add notes to this section to build its searchable table.</p>
+        </div>
+      </div>
+    {{ end }}
+  {{ else if eq (lower .Section) "dictionary" }}
     {{ $dictionaryEntries := where site.RegularPages "Section" "dictionary" }}
     <div class="course-shelf dictionary-shelf" id="dictionary-shelf" {{ if not $dictionaryEntries }}hidden{{ end }}>
       <table class="terminal-table dictionary-table">

@@ -32,7 +32,7 @@ async function markdownFiles(directory) {
 }
 
 export async function syncDictionary(contentRoot) {
-  const dictionaryRoot = path.join(contentRoot, "dictionary");
+  const dictionaryRoot = path.join(contentRoot, "Dictionary");
   await mkdir(dictionaryRoot, { recursive: true });
 
   const existingFiles = await markdownFiles(dictionaryRoot);
@@ -71,7 +71,7 @@ export async function syncDictionary(contentRoot) {
       await writeFile(file, content, { flag: "wx" });
       existingSlugs.add(slug);
       created += 1;
-      console.log(`Created dictionary entry: Content/dictionary/${slug}.md`);
+      console.log(`Created dictionary entry: Content/Dictionary/${slug}.md`);
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
       existingSlugs.add(slug);

@@ -15,14 +15,6 @@ enableGitInfo = true
   editorApiBase = ""
   version = "0.1.2"
 
-[[cascade]]
-  [cascade.target]
-    kind = "section"
-    path = "/dictionary"
-  [cascade.build]
-    render = "never"
-    list = "never"
-
 [menu]
   [[menu.main]]
     name = "Library"

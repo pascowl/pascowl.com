@@ -8,7 +8,7 @@ import { syncDictionary } from "./dictionary-sync.mjs";
 test("creates empty dictionary pages for new wikilinks and preserves existing entries", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "pascowl-dictionary-"));
   const course = path.join(root, "courses", "literature");
-  const dictionary = path.join(root, "dictionary");
+  const dictionary = path.join(root, "Dictionary");
   await mkdir(course, { recursive: true });
   await mkdir(dictionary);
   await writeFile(

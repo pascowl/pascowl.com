@@ -8,13 +8,29 @@
   {{- end -}}
   {{- range $index, $page := $pages -}}
     {{- if $index }},{{ end -}}
-    {{- $searchable := printf "%s %s %s %s %s %s %s %s" $page.Title $page.Plain $page.RawContent ($page.Parent.Title | default "") ($page.Params.note_type | default "") ($page.Params.kind | default "") (delimit ($page.Params.tags | default (slice)) " ") ($page.Params.source | default "") -}}
+    {{- $title := $page.Title -}}
+    {{- if not $title -}}
+      {{- with $page.File -}}
+        {{- $title = .ContentBaseName -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $metadataSearch := slice -}}
+    {{- range $key, $value := $page.Params -}}
+      {{- if not (in (slice "draft" "iscjklanguage") (lower $key)) -}}
+        {{- $metadataValue := printf "%v" $value -}}
+        {{- if reflect.IsSlice $value -}}
+          {{- $metadataValue = delimit $value " " -}}
+        {{- end -}}
+        {{- $metadataSearch = $metadataSearch | append $metadataValue -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $searchable := printf "%s %s %s %s %s %s %s %s %s" $title $page.Plain $page.RawContent ($page.Parent.Title | default "") ($page.Params.note_type | default "") ($page.Params.kind | default "") (delimit ($page.Params.tags | default (slice)) " ") ($page.Params.source | default "") (delimit $metadataSearch " ") -}}
     {{- $sourcePath := "" -}}
     {{- with $page.File -}}
       {{- $sourcePath = printf "Content/%s" (replace .Path "\\" "/") -}}
     {{- end -}}
     {{- $type := "pages" -}}
-    {{- if and (ne $page.Kind "section") (eq $page.Section "dictionary") -}}
+    {{- if and (ne $page.Kind "section") (eq (lower $page.Section) "dictionary") -}}
       {{- $type = "dictionary" -}}
     {{- else if and (ne $page.Kind "section") (ne $page.Section "") (ne $page.Section "archive") -}}
       {{- $type = "notes" -}}
@@ -40,7 +56,7 @@
       {{- end -}}
     {{- end -}}
     {
-      "title": {{ $page.Title | jsonify }},
+      "title": {{ $title | jsonify }},
       "url": {{ $page.RelPermalink | jsonify }},
       "section": {{ $page.Section | jsonify }},
       "type": {{ $type | jsonify }},

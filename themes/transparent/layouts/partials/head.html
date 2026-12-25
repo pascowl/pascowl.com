@@ -4,7 +4,11 @@
   <meta name="description" content="{{ .Description | default site.Params.description }}">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f1e7">
-  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  {{ $title := .Title }}
+  {{ if not $title }}
+    {{ with .File }}{{ $title = .ContentBaseName }}{{ end }}
+  {{ end }}
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ $title }} · {{ site.Title }}{{ end }}</title>
   <link rel="icon" type="image/svg+xml" href="{{ "favicon-terminator.svg" | relURL }}">
   <link rel="apple-touch-icon" href="{{ "JPR.png" | relURL }}?v=2">
   <script>

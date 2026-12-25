@@ -421,6 +421,19 @@
   font-family: var(--mono);
 }
 
+:root[data-theme="terminator"] .library-table {
+  font-family: var(--sans);
+}
+
+:root[data-theme="terminator"] .library-table-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+:root[data-theme="terminator"] .course-shelf.library-table-scroll {
+  overflow-x: auto;
+}
+
 :root[data-theme="terminator"] .terminal-table th {
   border: 0;
   border-right: 1px solid var(--line);

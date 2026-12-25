@@ -18,7 +18,7 @@ test("allows Markdown content paths but rejects traversal and non-content files"
     isAllowedContentPath("Content/Courses/Reading and Writing Skills in English I/R. & W. S. I.md"),
     true,
   );
-  assert.equal(isAllowedContentPath("Content/dictionary/take-for-granted.md"), true);
+  assert.equal(isAllowedContentPath("Content/Dictionary/take-for-granted.md"), true);
   assert.equal(isAllowedContentPath("Content/../.github/workflows/pages.yml"), false);
   assert.equal(isAllowedContentPath("content/courses/notes.md"), false);
   assert.equal(isAllowedContentPath("themes/transparent/layouts/index.html"), false);

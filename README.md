@@ -33,7 +33,7 @@ npm test
 
 The build writes the complete site to `public/`. In VS Code, the **Hugo: build and watch** task rebuilds when content or site files change; the workspace Live Server can serve `public/` at `http://127.0.0.1:5500/`.
 
-Add notes under a subject folder such as `Content/Book/` or `Content/Concept/`. Add an `_index.md` when that folder needs its own browsable shelf page. To show a new top-level shelf on the Library page, add a link to `Content/library.md`; notes are included in the generated search index.
+Add notes under a subject folder such as `Content/Books/` or `Content/Concepts/`. Add an `_index.md` when that folder needs its own browsable shelf page. The homepage links directly to the Library page, whose searchable table combines items from Books, Plays, Poetry, People, Concepts, and Dictionary. Filter by available metadata fields such as category, author, stage, or library; Kind and Source are omitted from this overview. Combine fields to narrow results, and select a title to open its note. Each subject shelf also has its own metadata-driven table with configurable columns. The homepage search index includes note content and frontmatter, so titles, authors, stages, tags, and other metadata are searchable. Dictionary entries live in `Content/Dictionary/`; the sync script creates missing pages there for wikilinks.
 
 ## Editing and optional backend
 

@@ -94,6 +94,135 @@
   const libraryOracleQuestion = libraryOracle?.querySelector("[data-library-oracle-question]");
   const libraryOracleNote = libraryOracle?.querySelector("[data-library-oracle-note]");
   const libraryOracleNext = libraryOracle?.querySelector("[data-library-oracle-next]");
+  const libraryFilters = document.querySelector("[data-library-filters]");
+  if (libraryFilters) {
+    const libraryRows = [...document.querySelectorAll("[data-library-row]")];
+    const libraryResults = document.querySelector("[data-library-results]");
+    const libraryFilterPrompt = document.querySelector("[data-library-filter-prompt]");
+    const libraryFilterStatus = document.querySelector("[data-library-filter-status]");
+    const clearLibraryFilters = document.querySelector("[data-library-clear-filters]");
+    const libraryColumns = document.querySelector("[data-library-columns]");
+    const metadataByRow = new Map();
+    const valuesByField = new Map();
+    const systemMetadataFields = new Set(["draft", "iscjklanguage"]);
+    const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+    const getMetadataValues = (key, value) => {
+      const items = (Array.isArray(value) ? value.flat(Infinity) : [value])
+        .filter((item) => item !== null && item !== undefined);
+      return items.flatMap((item) => key === "author" ? String(item).split(",") : [String(item)])
+        .map((item) => item.trim())
+        .filter(Boolean);
+    };
+
+    libraryRows.forEach((row) => {
+      const metadata = Object.fromEntries(Object.entries(
+        JSON.parse(row.dataset.libraryMetadata || "{}"),
+      ).filter(([key]) => !systemMetadataFields.has(key.toLocaleLowerCase()))
+        .map(([key, value]) => [key.toLocaleLowerCase(), value]));
+      metadata.title = row.dataset.libraryTitle;
+      metadataByRow.set(row, metadata);
+      Object.entries(metadata).forEach(([key, value]) => {
+        if (!valuesByField.has(key)) valuesByField.set(key, new Set());
+        getMetadataValues(key, value).forEach((item) => valuesByField.get(key).add(item));
+      });
+    });
+
+    const metadataFields = [...valuesByField.keys()].sort((left, right) =>
+      left === "title" ? -1 : right === "title" ? 1 : collator.compare(left, right),
+    );
+    const titleFieldLabel = libraryFilters.closest("[data-library-title-label]")
+      ?.dataset.libraryTitleLabel || "Title";
+    const fieldLabel = (field) => field === "title"
+      ? titleFieldLabel
+      : field.replace(/[_-]+/gu, " ").replace(/\b\p{L}/gu, (letter) =>
+        letter.toLocaleUpperCase(),
+      );
+    const filterControls = metadataFields.map((field) => {
+      const id = `library-filter-${field.replace(/[^a-z0-9_-]/giu, "-")}`;
+      const listId = `${id}-values`;
+      const wrapper = document.createElement("div");
+      wrapper.className = "library-filter";
+      const label = document.createElement("label");
+      label.htmlFor = id;
+      label.textContent = fieldLabel(field);
+      const input = document.createElement("input");
+      input.id = id;
+      input.type = "search";
+      input.autocomplete = "off";
+      input.placeholder = `Choose or type ${fieldLabel(field).toLocaleLowerCase()}`;
+      input.setAttribute("list", listId);
+      input.dataset.libraryFilter = field;
+      const datalist = document.createElement("datalist");
+      datalist.id = listId;
+      [...valuesByField.get(field)].sort(collator.compare).forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value;
+        datalist.append(option);
+      });
+      wrapper.append(label, input, datalist);
+      libraryFilters.append(wrapper);
+      return input;
+    });
+
+    if (libraryColumns) {
+      metadataFields.filter((field) => field !== "title").forEach((field) => {
+        const id = `library-column-${field.replace(/[^a-z0-9_-]/giu, "-")}`;
+        const label = document.createElement("label");
+        label.className = "library-column-option";
+        const checkbox = document.createElement("input");
+        checkbox.id = id;
+        checkbox.type = "checkbox";
+        checkbox.dataset.libraryColumnToggle = field;
+        checkbox.addEventListener("change", () => {
+          document.querySelectorAll("[data-library-column]").forEach((cell) => {
+            if (cell.dataset.libraryColumn === field) cell.hidden = !checkbox.checked;
+          });
+        });
+        const text = document.createElement("span");
+        text.textContent = fieldLabel(field);
+        label.append(checkbox, text);
+        libraryColumns.append(label);
+      });
+    }
+
+    const updateLibraryResults = () => {
+      const selectedFilters = filterControls
+        .filter((control) => control.value)
+        .map((control) => ({
+          field: control.dataset.libraryFilter,
+          value: control.value.toLocaleLowerCase(),
+        }));
+      let matchingItems = 0;
+      libraryRows.forEach((row) => {
+        const metadata = metadataByRow.get(row);
+        const matches = selectedFilters.length > 0 && selectedFilters.every(({ field, value }) =>
+          getMetadataValues(field, metadata[field]).some((item) =>
+            item.toLocaleLowerCase().includes(value),
+          ),
+        );
+        row.hidden = !matches;
+        if (matches) matchingItems += 1;
+      });
+      const hasFilters = selectedFilters.length > 0;
+      if (libraryResults) libraryResults.hidden = !hasFilters;
+      if (libraryFilterPrompt) libraryFilterPrompt.hidden = hasFilters;
+      if (clearLibraryFilters) clearLibraryFilters.hidden = !hasFilters;
+      if (libraryFilterStatus) {
+        libraryFilterStatus.hidden = !hasFilters;
+        libraryFilterStatus.textContent = matchingItems
+          ? `${matchingItems} matching ${matchingItems === 1 ? "item" : "items"}.`
+          : "No items match these filters.";
+      }
+    };
+
+    filterControls.forEach((control) => {
+      control.addEventListener("input", updateLibraryResults);
+    });
+    clearLibraryFilters?.addEventListener("click", () => {
+      filterControls.forEach((control) => { control.value = ""; });
+      updateLibraryResults();
+    });
+  }
   const homeStudyGraphDayCount = 364;
   const terminalMode = document.querySelector("#terminal-mode");
   const terminalLineNumbers = document.querySelector("#terminal-line-numbers");
@@ -134,7 +263,7 @@
     if (dictionaryTitle && currentPath === homePath) {
       title = dictionaryTitle;
       slug = slugify(title);
-      filePath = `Content/dictionary/${slug}.md`;
+      filePath = `Content/Dictionary/${slug}.md`;
     } else if (rootTitle && currentPath === homePath) {
       title = rootTitle;
       slug = slugify(title);
@@ -313,7 +442,7 @@
   let sourcePath = document.body.dataset.sourcePath || "";
   if (editorFilePath) editorFilePath.textContent = sourcePath;
   const showInlineNavigation = notePage && contentSidebar && graphSidebar &&
-    !/^Content\/(?:about|settings|study)\.md$/iu.test(sourcePath.replace(/\\/gu, "/"));
+    !/^Content\/(?:about|library|settings|study)\.md$/iu.test(sourcePath.replace(/\\/gu, "/"));
   if (contentTreeDisclosure && window.matchMedia("(max-width: 760px)").matches) {
     contentTreeDisclosure.open = false;
   }
@@ -873,7 +1002,7 @@
           if (!rawDraft) continue;
           const draft = JSON.parse(rawDraft);
           if (typeof draft.path !== "string" || !draft.path.startsWith("Content/") ||
-              draft.path.startsWith("Content/dictionary/") || typeof draft.content !== "string") continue;
+              draft.path.toLocaleLowerCase().startsWith("content/dictionary/") || typeof draft.content !== "string") continue;
           for (const match of draft.content.matchAll(/\[\[([^[\]]+)\]\]/gu)) {
             if (match.index > 0 && draft.content[match.index - 1] === "!") continue;
             const term = match[1].split("|", 1)[0].split("#", 1)[0].trim();
@@ -4629,7 +4758,7 @@
         const slug = slugify(title);
         if (!slug) return null;
         if (/[\\/]/u.test(title) || /\.md$/iu.test(title)) return null;
-        const id = `Content/dictionary/${slug}.md`;
+        const id = `Content/Dictionary/${slug}.md`;
         const known = nodes.find((node) => node.id === id);
         if (known) return known;
         const url = new URL(root.dataset.dictionaryPath, document.baseURI);
@@ -5226,9 +5355,7 @@
     root.dataset.homeMode = "search";
     commandInput.parentElement?.classList.remove("is-entry");
     commandInput.value = "";
-    resizeTerminalInput();
-    updateTerminalLineNumbers();
-    scheduleTerminalCursorPosition();
+    setVimInputMode("normal");
     commandInput.dispatchEvent(new Event("input", { bubbles: true }));
     setHomeQueryStatus("SEARCH");
     showCommandMessage(retainEntry && buffer.trim()
@@ -5365,9 +5492,20 @@
       window.location.assign(new URL(root.dataset.libraryPath, document.baseURI));
       return;
     }
-    const viCommand = query.match(/^:vi(?:\s+(.+))?$/iu);
+    const viCommand = query.match(/^:(?:v|vi)(?:\s+(.+))?$/iu);
     if (viCommand) {
-      if (document.body.classList.contains("home-page") || !sourcePath) {
+      if (document.body.classList.contains("home-page") && !viCommand[1]) {
+        homeVimMode = true;
+        homeEntryMode = false;
+        root.dataset.homeMode = "vim";
+        commandInput?.parentElement?.classList.remove("is-entry");
+        commandInput?.focus({ preventScroll: true });
+        setVimInputMode("normal");
+        setHomeQueryStatus("VIM NORMAL");
+        hideCommandSuggestions();
+        updateTerminalLineNumbers();
+        scheduleTerminalCursorPosition();
+      } else if (document.body.classList.contains("home-page") || !sourcePath) {
         openNewNoteDialog(viCommand[1] || "");
       } else {
         openEditor();

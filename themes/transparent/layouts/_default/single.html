@@ -1,6 +1,7 @@
 {{ define "main" }}
   <article class="note-page">
-    {{ $mailLink := printf "mailto:?subject=%s&body=%s" (.Title | urlquery) (.Permalink | urlquery) }}
+    {{ $title := .Title | default .File.ContentBaseName }}
+    {{ $mailLink := printf "mailto:?subject=%s&body=%s" ($title | urlquery) (.Permalink | urlquery) }}
     <nav class="note-reading-actions is-collapsed" aria-label="Print, email, and share actions">
       <button class="note-actions-toggle" type="button" data-note-actions-toggle aria-controls="note-reading-action-list" aria-expanded="false" aria-label="Expand page actions" title="Expand page actions">
         <svg class="share-toggle-expanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -52,7 +53,7 @@
           {{ end }}
         </div>
       </div>
-      <h1>{{ .Title }}</h1>
+      <h1>{{ $title }}</h1>
       <p class="note-file-path" id="note-file-path">Content/{{ replace .File.Path "\\" "/" }}</p>
       {{ if or .Params.note_type .Params.date .Params.period .Params.source .Params.tags }}
           <dl class="note-meta">
@@ -68,7 +69,10 @@
     <div class="note-content">
       {{ .Content }}
     </div>
-    {{ if eq .Section "dictionary" }}
+    {{ if eq (lower .File.ContentBaseName) "library" }}
+      {{ partial "library-items.html" . }}
+    {{ end }}
+    {{ if eq (lower .Section) "dictionary" }}
       {{ with .Params.source }}<p class="source-note">Dictionary source: {{ . }}. Add your own notes and lexical chunks; verify quotations and definitions against the source.</p>{{ end }}
     {{ end }}
   </article>

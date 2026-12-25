@@ -1,7 +1,7 @@
 <a class="note-row" href="{{ .RelPermalink }}">
   {{ $meta := .Params.period | default .Parent.Params.period | default .Parent.Title | default "Reading note" }}
   <span class="note-date">{{ with .Date }}{{ .Format "02 Jan 2006" }}{{ end }}</span>
-  <span class="note-row-title">{{ .Title }}</span>
+  <span class="note-row-title">{{ .Title | default .File.ContentBaseName }}</span>
   <span class="note-row-meta">{{ $meta }}</span>
   <span class="note-arrow" aria-hidden="true">↗</span>
 </a>
