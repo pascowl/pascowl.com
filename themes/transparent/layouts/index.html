@@ -1,8 +1,8 @@
 {{ define "main" }}
   <section class="cursor-stage" aria-label="Search Pascowl pages, notes, and Markdown files">
-    <a class="home-github-target" href="https://github.com/pascowl/pascowl.com" target="_blank" rel="noopener noreferrer" data-authenticated="false" aria-label="Open pascowl.com in GitHub" title="Open the pascowl.com repository in GitHub.">
+    <a class="home-github-target" href="https://github.com/pascowl/pascowl.com#readme" target="_blank" rel="noopener noreferrer" data-authenticated="false" aria-label="Read the Pascowl project README on GitHub" title="Read the Pascowl project README on GitHub.">
       {{ partial "github-mark.html" . }}
-      <span>Repository · pascowl.com</span>
+      <span>Project README</span>
     </a>
     <form class="terminal-form" id="command-form" role="search">
       <label class="sr-only" for="command-input">Search pages and notes, or enable Vim mode with :vi</label>
@@ -30,6 +30,16 @@
       <span class="terminal-shortcuts" id="terminal-help">Search notes · :vi for Vim · i to add an entry · :w to save</span>
     </form>
     <div class="terminal-output" id="command-output" aria-live="polite" hidden></div>
+    <aside class="library-oracle" data-library-oracle aria-label="A question from your library" hidden>
+      <div class="library-oracle-copy">
+        <p class="library-oracle-label">A QUESTION FROM THE LIBRARY</p>
+        <p class="library-oracle-question" data-library-oracle-question role="status" aria-live="polite"></p>
+      </div>
+      <div class="library-oracle-actions">
+        <a class="library-oracle-note" data-library-oracle-note></a>
+        <button class="library-oracle-next" data-library-oracle-next type="button">Ask again</button>
+      </div>
+    </aside>
     {{ $version := site.Params.version | default "0.1.0" }}
     <a class="home-about-link" href="{{ "about/" | relURL }}" aria-label="About, version {{ $version }}" title="About">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

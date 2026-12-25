@@ -67,9 +67,9 @@
     {{ end }}
     <div class="crt-phosphor" aria-hidden="true"></div>
     {{ if and .IsHome site.Params.editorApiBase }}{{ partial "auth-control.html" . }}{{ end }}
-    {{ if or .IsHome (and .File (not .IsHome) (eq .Kind "section") (ne .Section "archive")) }}{{ partial "editor.html" . }}{{ end }}
+    {{ if or .IsHome (and .File (not .IsHome) (eq .Kind "section")) }}{{ partial "editor.html" . }}{{ end }}
     <p class="mode-status" id="mode-status" role="status" aria-live="polite"></p>
-    {{ if or .IsHome (and .File (not .IsHome) (or (eq .Kind "page") (and (eq .Kind "section") (ne .Section "archive")))) }}
+    {{ if or .IsHome (and .File (not .IsHome) (or (eq .Kind "page") (eq .Kind "section"))) }}
       {{ with resources.Get "js/editor.bundle.js" | minify | fingerprint }}
         <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
       {{ end }}

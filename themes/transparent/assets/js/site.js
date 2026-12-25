@@ -90,6 +90,10 @@
   const homeAsciiLogo = document.querySelector(".home-ascii-logo");
   const homeDashboard = document.querySelector(".home-dashboard");
   const homeAboutLink = document.querySelector(".home-about-link");
+  const libraryOracle = document.querySelector("[data-library-oracle]");
+  const libraryOracleQuestion = libraryOracle?.querySelector("[data-library-oracle-question]");
+  const libraryOracleNote = libraryOracle?.querySelector("[data-library-oracle-note]");
+  const libraryOracleNext = libraryOracle?.querySelector("[data-library-oracle-next]");
   const homeStudyGraphDayCount = 364;
   const terminalMode = document.querySelector("#terminal-mode");
   const terminalLineNumbers = document.querySelector("#terminal-line-numbers");
@@ -100,24 +104,6 @@
   const sharePageButton = document.querySelector("[data-share-page]");
   const homeVideoPlayer = document.querySelector("#home-video-player");
   const homeMusicToggle = document.querySelector("#home-music-toggle");
-  const homeGitHubTarget = document.querySelector(".home-github-target");
-  let homeGitHubOpenTarget = "GitHub";
-  if (homeGitHubTarget) {
-    const platform = navigator.userAgentData?.platform || navigator.platform || "";
-    const isMobile = navigator.userAgentData?.mobile === true ||
-      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      (platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (!isMobile && /^Win/i.test(platform)) {
-      homeGitHubOpenTarget = "GitHub Desktop";
-      homeGitHubTarget.href = "github-windows://openRepo/https://github.com/pascowl/pascowl.com";
-    } else if (!isMobile && /^Mac/i.test(platform)) {
-      homeGitHubOpenTarget = "GitHub Desktop";
-      homeGitHubTarget.href = "github-mac://openRepo/https://github.com/pascowl/pascowl.com";
-    } else if (isMobile) {
-      homeGitHubOpenTarget = "the GitHub app or website";
-    }
-    homeGitHubTarget.title = `Open the pascowl.com repository in ${homeGitHubOpenTarget}.`;
-  }
   const githubAccount = document.querySelector("#github-account");
   const githubAccountName = document.querySelector("#github-account-name");
   let homeVideoApiPlayer = null;
@@ -1205,6 +1191,80 @@
     }
     return searchIndex;
   }
+
+  function libraryShelfName(item) {
+    const section = (item.section || item.sourcePath.split("/")[1] || "library")
+      .replace(/[-_]+/gu, " ")
+      .trim();
+    const knownShelves = {
+      book: "Books",
+      concept: "Concepts",
+      person: "People",
+      play: "Plays",
+      poetry: "Poetry",
+    };
+    return knownShelves[section.toLocaleLowerCase()] ||
+      section.replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase());
+  }
+
+  function libraryNoteTitle(item) {
+    const title = typeof item.title === "string" ? item.title.trim() : "";
+    if (title) return title;
+    return item.sourcePath.split("/").pop()
+      .replace(/\.md$/iu, "")
+      .replace(/[-_]+/gu, " ")
+      .trim();
+  }
+
+  function libraryQuestion(item) {
+    const title = libraryNoteTitle(item);
+    const shelf = libraryShelfName(item);
+    const prompts = {
+      book: `A book lies open: ${title}. What idea would you carry beyond its final page?`,
+      concept: `The idea of ${title} appears in the margins. Where else have you seen it at work?`,
+      person: `An old portrait turns toward you. What would you ask ${title}?`,
+      play: `A curtain rises on ${title}. Which conflict would you follow?`,
+      poetry: `A line from ${title} lingers. What feeling does it leave behind?`,
+    };
+    const key = (item.section || item.sourcePath.split("/")[1] || "").toLocaleLowerCase();
+    return prompts[key] || `You find ${title} on the ${shelf} shelf. What question does it leave behind?`;
+  }
+
+  let lastLibraryQuestionPath = "";
+  async function showLibraryQuestion() {
+    if (!libraryOracle || !libraryOracleQuestion || !libraryOracleNote) return;
+    libraryOracle.hidden = false;
+    libraryOracleQuestion.textContent = "The shelves are stirring…";
+    libraryOracleNote.hidden = true;
+    try {
+      const index = await getSearchIndex();
+      const notes = index.filter((item) =>
+        item.type === "notes" &&
+        typeof item.url === "string" && item.url &&
+        typeof item.sourcePath === "string" &&
+        item.sourcePath.startsWith("Content/") &&
+        libraryNoteTitle(item) &&
+        !["dictionary", "entries"].includes(item.sourcePath.split("/")[1]?.toLocaleLowerCase()),
+      );
+      if (!notes.length) {
+        libraryOracleQuestion.textContent = "The shelves are waiting for their first note.";
+        libraryOracleNext?.setAttribute("disabled", "");
+        return;
+      }
+      libraryOracleNext?.removeAttribute("disabled");
+      const choices = notes.filter((item) => item.sourcePath !== lastLibraryQuestionPath);
+      const item = choices[Math.floor(Math.random() * choices.length)] || notes[0];
+      lastLibraryQuestionPath = item.sourcePath;
+      libraryOracleQuestion.textContent = libraryQuestion(item);
+      libraryOracleNote.href = item.url;
+      libraryOracleNote.textContent = `Open ${libraryNoteTitle(item)}`;
+      libraryOracleNote.hidden = false;
+    } catch (error) {
+      console.error("Could not create a library question:", error);
+      libraryOracleQuestion.textContent = "The library index could not be reached. Try again in a moment.";
+    }
+  }
+  libraryOracleNext?.addEventListener("click", () => void showLibraryQuestion());
 
   function contentTreeNode(name, path) {
     return { name, path, folders: new Map(), files: [] };
@@ -4385,7 +4445,7 @@
     const normalized = value.trim().toLocaleLowerCase();
     const message = normalized === "terminator" || normalized === "the terminator" || normalized === "skynet"
       ? "The Terminator theme is active."
-      : "Default Amber is archived. The active theme is The Terminator.";
+      : "The Terminator is the only available theme.";
     if (editorOverlay && !editorOverlay.hidden) setEditorStatus(message);
     else showCommandMessage(message);
   }
@@ -5288,7 +5348,7 @@
       return;
     }
     if (command === ":colorscheme" || command === ":theme") {
-      showCommandMessage("The Terminator theme is active; Default Amber is archived. Appearance follows your system setting.");
+      showCommandMessage("The Terminator is the only available theme. Appearance follows your system setting.");
       return;
     }
     if (command === ":commands" || command === ":palette") {
@@ -5550,6 +5610,7 @@
   renderStudyDashboard();
   showHomeReflectionSavedStatus();
   void initializeGitHubContributions();
+  if (libraryOracle) void showLibraryQuestion();
   if (homeIndexStatus) {
     void getSearchIndex().catch((error) =>
       console.error("Could not initialize the homepage search index status:", error));

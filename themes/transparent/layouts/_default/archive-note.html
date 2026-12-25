@@ -1,9 +1,0 @@
-{{ define "main" }}
-  <article class="note-page archive-page">
-    <header class="note-header">
-      <h1>{{ .Title }}</h1>
-      <p class="note-file-path">Archived {{ .Params.archive_date }} · {{ .Params.archive_type }} · Pascowl v{{ .Params.version }}</p>
-    </header>
-    <div class="note-content">{{ .Content }}</div>
-  </article>
-{{ end }}
