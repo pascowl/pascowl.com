@@ -12,6 +12,12 @@
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
 
+:root[data-theme="terminator"][data-mode="light"] {
+  color-scheme: light;
+  background: #fafaf8;
+  color: #202321;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -23,6 +29,11 @@ body {
   background: #08090a;
   color: #e4e7e5;
   font-family: inherit;
+}
+
+:root[data-theme="terminator"][data-mode="light"] body {
+  background: #fafaf8;
+  color: #202321;
 }
 
 button,

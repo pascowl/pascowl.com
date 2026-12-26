@@ -3,7 +3,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{ .Description | default site.Params.description }}">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f1e7">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafaf8">
   {{ $title := .Title }}
   {{ if not $title }}
     {{ with .File }}{{ $title = .ContentBaseName }}{{ end }}

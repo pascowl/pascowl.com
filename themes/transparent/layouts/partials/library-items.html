@@ -1,99 +1,35 @@
-{{ $librarySections := slice "books" "plays" "poetry" "people" "concepts" "dictionary" }}
+{{ $librarySections := slice "books" "plays" "poetry" "people" "concepts" }}
 {{ $categories := slice }}
 {{ range site.Sections }}
   {{ if in $librarySections (lower .Section) }}
     {{ $categories = $categories | append . }}
   {{ end }}
 {{ end }}
-{{ $items := slice }}
-{{ range $categories }}
-  {{ range .RegularPagesRecursive }}
-    {{ $items = $items | append . }}
-  {{ end }}
-{{ end }}
-{{ if $items }}
-  {{ $metadataKeys := slice }}
-  {{ $systemMetadataKeys := slice "draft" "iscjklanguage" "category" "kind" "source" }}
-  {{ range $items }}
-    {{ range $key, $value := .Params }}
-      {{ $metadataKey := lower $key }}
-      {{ if and (ne $metadataKey "title") (not (in $systemMetadataKeys $metadataKey)) (not (in $metadataKeys $metadataKey)) }}
-        {{ $metadataKeys = $metadataKeys | append $metadataKey }}
+{{ if $categories }}
+  <nav class="library-directory" aria-label="Library categories">
+    <ul class="library-directory-list">
+      {{ range sort $categories "Title" "asc" }}
+        {{ $count := .RegularPagesRecursive.Len }}
+        <li>
+          <a class="library-directory-link" href="{{ .RelPermalink }}">
+            <span class="library-directory-copy">
+              <span class="library-directory-title">{{ .Title }}</span>
+            </span>
+            <span class="library-directory-count">{{ $count }} {{ if eq $count 1 }}note{{ else }}notes{{ end }}</span>
+            <svg class="library-directory-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4 10h11m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </li>
       {{ end }}
-    {{ end }}
-  {{ end }}
-  {{ $metadataKeys = sort $metadataKeys }}
-  <div class="library-builder library-overview-builder">
-    <section class="library-filter-panel" aria-labelledby="library-filter-heading">
-      <h2 id="library-filter-heading">Search all library fields</h2>
-      <div class="library-filters" data-library-filters></div>
-      <button class="library-clear-filters" data-library-clear-filters type="button" hidden>Clear filters</button>
-    </section>
-  </div>
-  <p class="library-filter-prompt" data-library-filter-prompt role="status">Choose or type a value in any field to search every shelf.</p>
-  <p class="library-filter-status" data-library-filter-status role="status" aria-live="polite" hidden>No items match these filters.</p>
-  <div class="course-shelf library-table-scroll" data-library-results hidden>
-    <table class="terminal-table library-table">
-      <caption class="sr-only">Library items and their searchable metadata</caption>
-      <thead>
-        <tr>
-          <th scope="col" data-library-column="title">Title</th>
-          <th scope="col" data-library-column="category">Category</th>
-          {{ range $metadataKeys }}<th scope="col" data-library-column="{{ . }}">{{ humanize . }}</th>{{ end }}
-        </tr>
-      </thead>
-      <tbody>
-        {{ range sort $items "Title" "asc" }}
-          {{ $item := . }}
-          {{ $itemTitle := .Title | default .File.ContentBaseName }}
-          {{ $categoryTitle := humanize .Section }}
-          {{ range $categories }}
-            {{ if eq (lower .Section) (lower $item.Section) }}
-              {{ $categoryTitle = .Title }}
-            {{ end }}
-          {{ end }}
-          {{ $metadata := dict "category" $categoryTitle }}
-          {{ range $key, $value := $item.Params }}
-            {{ $metadataKey := lower $key }}
-            {{ if and (ne $metadataKey "title") (not (in $systemMetadataKeys $metadataKey)) }}
-              {{ $metadata = merge $metadata (dict $metadataKey $value) }}
-            {{ end }}
-          {{ end }}
-          <tr data-library-row data-library-title="{{ $itemTitle }}" data-library-metadata="{{ $metadata | jsonify }}" hidden>
-            <th scope="row" data-library-column="title"><a class="course-shelf-link" href="{{ $item.RelPermalink }}">{{ $itemTitle }}</a></th>
-            <td data-library-column="category">{{ $categoryTitle }}</td>
-            {{ range $metadataKeys }}
-              {{ $metadataKey := . }}
-              {{ $metadataValue := index $item.Params $metadataKey }}
-              <td data-library-column="{{ $metadataKey }}">
-                {{ if isset $item.Params $metadataKey }}
-                  {{ if or (eq $metadataKey "author") (reflect.IsSlice $metadataValue) }}
-                    <div class="library-metadata-tags">
-                      {{ if eq $metadataKey "author" }}
-                        {{ range (split (printf "%v" $metadataValue) ", ") }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
-                      {{ else if reflect.IsSlice $metadataValue }}
-                        {{ range $metadataValue }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
-                      {{ end }}
-                    </div>
-                  {{ else }}
-                    {{ $metadataValue }}
-                  {{ end }}
-                {{ else }}
-                  <span class="library-metadata-empty">—</span>
-                {{ end }}
-              </td>
-            {{ end }}
-          </tr>
-        {{ end }}
-      </tbody>
-    </table>
-  </div>
+    </ul>
+  </nav>
 {{ else }}
   <div class="empty-state">
     <span class="prompt-mark" aria-hidden="true">›</span>
     <div>
-      <h2>This shelf is empty.</h2>
-      <p>Add notes to a library section to build its searchable table.</p>
+      <h2>Your library shelves are waiting.</h2>
+      <p>Add a category under Content to begin organizing notes.</p>
     </div>
   </div>
 {{ end }}

@@ -55,10 +55,19 @@
       </div>
       <h1>{{ $title }}</h1>
       <p class="note-file-path" id="note-file-path">Content/{{ replace .File.Path "\\" "/" }}</p>
-      {{ if or .Params.note_type .Params.date .Params.period .Params.source .Params.tags }}
+      {{ if or .Params.note_type .Params.date .Params.reading_dates .Params.period .Params.source .Params.tags }}
           <dl class="note-meta">
             {{ with .Params.note_type }}<div><dt>Note type</dt><dd>{{ . }}</dd></div>{{ end }}
-            {{ with .Params.date }}<div><dt>Date</dt><dd>{{ .Format "2 January 2006" }}</dd></div>{{ end }}
+            {{ with .Params.date }}<div><dt>Date</dt><dd>{{ time.Format "2 January 2006" . }}</dd></div>{{ end }}
+            {{ with .Params.reading_dates }}
+              <div>
+                <dt>Reading dates</dt>
+                <dd>
+                  {{ with .start }}<span>Start · {{ . }}</span>{{ end }}
+                  {{ with .finished }}<span>Finished · {{ . }}</span>{{ end }}
+                </dd>
+              </div>
+            {{ end }}
             {{ with .Params.period }}<div><dt>Period</dt><dd>{{ . }}</dd></div>{{ end }}
             {{ with .Params.source }}<div><dt>Source</dt><dd>{{ . }}</dd></div>{{ end }}
             {{ with .Params.tags }}<div><dt>Tags</dt><dd>{{ delimit . ", " }}</dd></div>{{ end }}

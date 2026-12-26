@@ -1,6 +1,13 @@
-# Pascowl
+<p align="center">
+  <img src="static/JPR.png" alt="Pascowl logo" width="112">
+</p>
 
-Pascowl is a Markdown-first library for notes on books, plays, poetry, people, and concepts. Notes live in this repository and Hugo builds them into the public website: **[pascowl.com](https://pascowl.com/)**.
+<h1 align="center">Pascowl</h1>
+
+<p align="center">
+  A Markdown-first library for notes on books, plays, poetry, people, and concepts.<br>
+  <a href="https://pascowl.com/">Explore the site</a>
+</p>
 
 The homepage GitHub link opens this README. For questions, bugs, or proposed changes, open a GitHub issue or pull request.
 

@@ -1,8 +1,6 @@
 {{ define "main" }}
-  <section class="page-intro{{ if eq (lower .Section) "dictionary" }} dictionary-page-intro{{ end }}">
-    <p class="eyebrow">{{ if eq (lower .Section) "dictionary" }}Word shelf{{ else }}Library shelf{{ end }}</p>
+  <section class="page-intro page-intro-compact{{ if eq (lower .Section) "dictionary" }} dictionary-page-intro{{ end }}">
     <h1>{{ .Title }}</h1>
-    {{ with .Description }}<p class="intro-copy">{{ . }}</p>{{ end }}
   </section>
 
   {{ $librarySections := slice "books" "plays" "poetry" "people" "concepts" }}
@@ -10,7 +8,7 @@
     {{ $items := .RegularPagesRecursive }}
     {{ if $items }}
       {{ $metadataKeys := slice }}
-      {{ $systemMetadataKeys := slice "draft" "iscjklanguage" }}
+      {{ $systemMetadataKeys := slice "draft" "iscjklanguage" "lastmod" }}
       {{ range $items }}
         {{ range $key, $value := .Params }}
           {{ $metadataKey := lower $key }}
@@ -20,11 +18,19 @@
         {{ end }}
       {{ end }}
       {{ $metadataKeys = sort $metadataKeys }}
+      {{ if and (eq (lower .Section) "books") (eq .RelPermalink "/books/") }}
+        {{ partial "goodreads-widget.html" . }}
+      {{ end }}
       <div class="library-builder">
         <section class="library-filter-panel" aria-labelledby="library-filter-heading">
-          <h2 id="library-filter-heading">Filter by metadata</h2>
+          <div class="library-filter-heading-row">
+            <div>
+              <h2 id="library-filter-heading">Filter this shelf</h2>
+              <p>Filter by title or metadata; combine fields to narrow results.</p>
+            </div>
+            <button class="library-clear-filters" data-library-clear-filters type="button" hidden>Clear all fields</button>
+          </div>
           <div class="library-filters" data-library-filters></div>
-          <button class="library-clear-filters" data-library-clear-filters type="button" hidden>Clear filters</button>
         </section>
         <details class="library-column-picker">
           <summary>Choose visible columns</summary>
@@ -34,7 +40,7 @@
           </fieldset>
         </details>
       </div>
-      <p class="library-filter-prompt" data-library-filter-prompt role="status">Select or type a metadata value to view matching items.</p>
+      <p class="library-filter-prompt" data-library-filter-prompt role="status">Type or choose a value to filter this shelf.</p>
       <p class="library-filter-status" data-library-filter-status role="status" aria-live="polite" hidden>No items match these filters.</p>
       <div class="course-shelf library-table-scroll" data-library-results hidden>
         <table class="terminal-table library-table">
@@ -55,14 +61,15 @@
                   {{ $metadataValue := index $item.Params $metadataKey }}
                   <td data-library-column="{{ $metadataKey }}" hidden>
                     {{ if isset $item.Params $metadataKey }}
-                      {{ if or (eq $metadataKey "author") (reflect.IsSlice $metadataValue) }}
+                      {{ if eq $metadataKey "author" }}
+                        {{ if reflect.IsSlice $metadataValue }}{{ delimit $metadataValue ", " }}{{ else }}{{ $metadataValue }}{{ end }}
+                      {{ else if reflect.IsSlice $metadataValue }}
                         <div class="library-metadata-tags">
-                          {{ if eq $metadataKey "author" }}
-                            {{ range (split (printf "%v" $metadataValue) ", ") }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
-                          {{ else if reflect.IsSlice $metadataValue }}
-                            {{ range $metadataValue }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
-                          {{ end }}
+                          {{ range $metadataValue }}<span class="library-metadata-tag">{{ . }}</span>{{ end }}
                         </div>
+                      {{ else if reflect.IsMap $metadataValue }}
+                        {{ with $metadataValue.start }}<span>Start · {{ . }}</span>{{ end }}
+                        {{ with $metadataValue.finished }}<span>Finished · {{ . }}</span>{{ end }}
                       {{ else }}
                         {{ $metadataValue }}
                       {{ end }}
@@ -112,11 +119,20 @@
     </div>
   {{ else }}
     {{ with .Sections }}
-      <ul class="content-category-list" aria-label="Folders">
-        {{ range . }}
-          <li><a class="course-shelf-link" href="{{ .RelPermalink }}">{{ .Title }}<span>{{ .RegularPagesRecursive.Len }} notes</span></a></li>
-        {{ end }}
-      </ul>
+      <div class="course-shelf library-table-scroll">
+        <table class="terminal-table library-table library-category-table">
+          <caption class="sr-only">Subcategories and note counts</caption>
+          <thead><tr><th scope="col">Subcategory</th><th scope="col">Notes</th></tr></thead>
+          <tbody>
+            {{ range . }}
+              <tr>
+                <th scope="row"><a class="course-shelf-link" href="{{ .RelPermalink }}">{{ .Title }}</a></th>
+                <td>{{ .RegularPagesRecursive.Len }}</td>
+              </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      </div>
     {{ end }}
     {{ with .RegularPages }}
       <div class="note-list">

@@ -104,11 +104,15 @@
     const libraryColumns = document.querySelector("[data-library-columns]");
     const metadataByRow = new Map();
     const valuesByField = new Map();
-    const systemMetadataFields = new Set(["draft", "iscjklanguage"]);
+    const systemMetadataFields = new Set(["draft", "iscjklanguage", "lastmod"]);
     const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
     const getMetadataValues = (key, value) => {
-      const items = (Array.isArray(value) ? value.flat(Infinity) : [value])
-        .filter((item) => item !== null && item !== undefined);
+      const flatten = (item) => {
+        if (Array.isArray(item)) return item.flatMap(flatten);
+        if (item && typeof item === "object") return Object.values(item).flatMap(flatten);
+        return item === null || item === undefined ? [] : [item];
+      };
+      const items = flatten(value);
       return items.flatMap((item) => key === "author" ? String(item).split(",") : [String(item)])
         .map((item) => item.trim())
         .filter(Boolean);
@@ -122,8 +126,10 @@
       metadata.title = row.dataset.libraryTitle;
       metadataByRow.set(row, metadata);
       Object.entries(metadata).forEach(([key, value]) => {
+        const values = getMetadataValues(key, value);
+        if (!values.length) return;
         if (!valuesByField.has(key)) valuesByField.set(key, new Set());
-        getMetadataValues(key, value).forEach((item) => valuesByField.get(key).add(item));
+        values.forEach((item) => valuesByField.get(key).add(item));
       });
     });
 
@@ -147,20 +153,149 @@
       label.textContent = fieldLabel(field);
       const input = document.createElement("input");
       input.id = id;
-      input.type = "search";
+      input.type = "text";
       input.autocomplete = "off";
-      input.placeholder = `Choose or type ${fieldLabel(field).toLocaleLowerCase()}`;
-      input.setAttribute("list", listId);
+      input.placeholder = "Type or select";
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "list");
+      input.setAttribute("aria-controls", listId);
+      input.setAttribute("aria-expanded", "false");
       input.dataset.libraryFilter = field;
-      const datalist = document.createElement("datalist");
-      datalist.id = listId;
-      [...valuesByField.get(field)].sort(collator.compare).forEach((value) => {
-        const option = document.createElement("option");
-        option.value = value;
-        datalist.append(option);
+      const control = document.createElement("div");
+      control.className = "library-filter-control";
+      const optionsToggle = document.createElement("button");
+      optionsToggle.className = "library-filter-options-toggle";
+      optionsToggle.type = "button";
+      optionsToggle.setAttribute("aria-label", `Show ${fieldLabel(field)} options`);
+      optionsToggle.setAttribute("aria-controls", listId);
+      optionsToggle.setAttribute("aria-expanded", "false");
+      optionsToggle.title = `Show ${fieldLabel(field)} options`;
+      optionsToggle.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const clearButton = document.createElement("button");
+      clearButton.className = "library-filter-clear";
+      clearButton.type = "button";
+      clearButton.setAttribute("aria-label", `Clear ${fieldLabel(field)} field`);
+      clearButton.title = `Clear ${fieldLabel(field)} field`;
+      clearButton.hidden = true;
+      clearButton.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+      clearButton.addEventListener("click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
       });
-      wrapper.append(label, input, datalist);
+      const optionsList = document.createElement("div");
+      optionsList.id = listId;
+      optionsList.className = "library-filter-options";
+      optionsList.setAttribute("role", "listbox");
+      optionsList.setAttribute("aria-label", `${fieldLabel(field)} options`);
+      optionsList.hidden = true;
+      const optionElements = [...valuesByField.get(field)].sort(collator.compare).map((value, index) => {
+        const option = document.createElement("div");
+        option.id = `${listId}-${index}`;
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        option.textContent = value;
+        option.addEventListener("pointerdown", (event) => event.preventDefault());
+        option.addEventListener("click", () => {
+          input.value = value;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          optionsList.hidden = true;
+          input.setAttribute("aria-expanded", "false");
+          optionsToggle.setAttribute("aria-expanded", "false");
+          input.removeAttribute("aria-activedescendant");
+          input.focus();
+        });
+        optionsList.append(option);
+        return option;
+      });
+
+      let activeOptionIndex = -1;
+      const visibleOptions = () => optionElements.filter((option) => !option.hidden);
+      const updateOptions = () => {
+        const query = input.value.trim().toLocaleLowerCase();
+        optionElements.forEach((option) => {
+          option.hidden = query !== "" && !option.textContent.toLocaleLowerCase().includes(query);
+          option.setAttribute("aria-selected", String(option.textContent === input.value));
+          option.removeAttribute("data-active");
+        });
+        activeOptionIndex = -1;
+        input.removeAttribute("aria-activedescendant");
+      };
+      const setActiveOption = (index) => {
+        const options = visibleOptions();
+        activeOptionIndex = options.length ? (index + options.length) % options.length : -1;
+        options.forEach((option, optionIndex) => {
+          option.toggleAttribute("data-active", optionIndex === activeOptionIndex);
+        });
+        if (activeOptionIndex >= 0) {
+          const activeOption = options[activeOptionIndex];
+          input.setAttribute("aria-activedescendant", activeOption.id);
+          activeOption.scrollIntoView({ block: "nearest" });
+        } else {
+          input.removeAttribute("aria-activedescendant");
+        }
+      };
+      const openOptions = () => {
+        updateOptions();
+        optionsList.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        optionsToggle.setAttribute("aria-expanded", "true");
+      };
+      const closeOptions = () => {
+        optionsList.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+        optionsToggle.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+        optionElements.forEach((option) => option.removeAttribute("data-active"));
+        activeOptionIndex = -1;
+      };
+      input.addEventListener("focus", openOptions);
+      control.addEventListener("focusout", () => {
+        window.setTimeout(() => {
+          if (!control.contains(document.activeElement)) closeOptions();
+        }, 0);
+      });
+      document.addEventListener("pointerdown", (event) => {
+        if (!control.contains(event.target)) closeOptions();
+      });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeOptions();
+          return;
+        }
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          if (optionsList.hidden) openOptions();
+          const direction = event.key === "ArrowDown" ? 1 : -1;
+          const startIndex = activeOptionIndex < 0
+            ? (direction > 0 ? 0 : visibleOptions().length - 1)
+            : activeOptionIndex + direction;
+          setActiveOption(startIndex);
+        } else if (event.key === "Enter" && !optionsList.hidden && activeOptionIndex >= 0) {
+          event.preventDefault();
+          visibleOptions()[activeOptionIndex]?.click();
+        }
+      });
+      optionsToggle.addEventListener("click", () => {
+        if (optionsList.hidden) {
+          input.focus();
+          openOptions();
+        } else {
+          closeOptions();
+          input.focus();
+        }
+      });
+      control.append(input, optionsToggle, clearButton, optionsList);
+      wrapper.append(label, control);
       libraryFilters.append(wrapper);
+      input.addEventListener("input", () => {
+        clearButton.hidden = !input.value;
+        if (document.activeElement === input) {
+          openOptions();
+        } else {
+          updateOptions();
+        }
+      });
       return input;
     });
 
@@ -219,7 +354,10 @@
       control.addEventListener("input", updateLibraryResults);
     });
     clearLibraryFilters?.addEventListener("click", () => {
-      filterControls.forEach((control) => { control.value = ""; });
+      filterControls.forEach((control) => {
+        control.value = "";
+        control.dispatchEvent(new Event("input", { bubbles: true }));
+      });
       updateLibraryResults();
     });
   }
@@ -1092,7 +1230,19 @@
   cambridgeLookup.title = "Look up on Cambridge Dictionary";
   cambridgeLookup.hidden = true;
   const cambridgeLogo = document.createElement("img");
-  cambridgeLogo.src = "https://dictionary.cambridge.org/external/images/rv2-design/CDO-logo-horizontal-negative.svg";
+  const cambridgeLogos = {
+    light: "https://dictionary.cambridge.org/external/images/rv2-design/CDO-logo-horizontal-positive.svg",
+    dark: "https://dictionary.cambridge.org/external/images/rv2-design/CDO-logo-horizontal-negative.svg",
+  };
+  const updateCambridgeLogo = () => {
+    cambridgeLogo.src = cambridgeLogos[root.dataset.mode === "light" ? "light" : "dark"];
+  };
+  updateCambridgeLogo();
+  if (typeof systemColorScheme.addEventListener === "function") {
+    systemColorScheme.addEventListener("change", updateCambridgeLogo);
+  } else {
+    systemColorScheme.addListener(updateCambridgeLogo);
+  }
   cambridgeLogo.alt = "";
   cambridgeLogo.referrerPolicy = "no-referrer";
   cambridgeLogo.addEventListener("error", () => {
@@ -1306,7 +1456,12 @@
           try {
             const draft = JSON.parse(value);
             if (draft.path !== item.sourcePath || typeof draft.content !== "string") return item;
-            return { ...item, searchable: `${item.searchable || ""} ${draft.content}` };
+            const title = markdownTitle(draft.content);
+            return {
+              ...item,
+              title,
+              searchable: `${item.searchable || ""} ${draft.content}`,
+            };
           } catch (error) {
             console.error(`Could not read local draft for ${item.sourcePath}:`, error);
             return item;
@@ -1360,9 +1515,10 @@
   }
 
   let lastLibraryQuestionPath = "";
-  async function showLibraryQuestion() {
+  async function showLibraryQuestion(preferredSourcePath = "") {
     if (!libraryOracle || !libraryOracleQuestion || !libraryOracleNote) return;
     libraryOracle.hidden = false;
+    libraryOracle.closest(".cursor-stage")?.classList.add("has-library-oracle");
     libraryOracleQuestion.textContent = "The shelves are stirring…";
     libraryOracleNote.hidden = true;
     try {
@@ -1381,8 +1537,9 @@
         return;
       }
       libraryOracleNext?.removeAttribute("disabled");
+      const preferredItem = notes.find((item) => item.sourcePath === preferredSourcePath);
       const choices = notes.filter((item) => item.sourcePath !== lastLibraryQuestionPath);
-      const item = choices[Math.floor(Math.random() * choices.length)] || notes[0];
+      const item = preferredItem || choices[Math.floor(Math.random() * choices.length)] || notes[0];
       lastLibraryQuestionPath = item.sourcePath;
       libraryOracleQuestion.textContent = libraryQuestion(item);
       libraryOracleNote.href = item.url;
@@ -1394,6 +1551,20 @@
     }
   }
   libraryOracleNext?.addEventListener("click", () => void showLibraryQuestion());
+  let libraryOracleRefreshTimer;
+  window.addEventListener("storage", (event) => {
+    const draftPrefix = "pascowl:markdown-draft:";
+    if (!libraryOracle || (event.key !== null && !event.key.startsWith(draftPrefix))) return;
+    const changedPath = event.key?.slice(draftPrefix.length) || "";
+    searchIndex = undefined;
+    window.clearTimeout(libraryOracleRefreshTimer);
+    libraryOracleRefreshTimer = window.setTimeout(
+      () => void showLibraryQuestion(changedPath.startsWith("Content/")
+        ? changedPath
+        : lastLibraryQuestionPath),
+      120,
+    );
+  });
 
   function contentTreeNode(name, path) {
     return { name, path, folders: new Map(), files: [] };
